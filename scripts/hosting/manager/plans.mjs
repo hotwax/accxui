@@ -198,9 +198,19 @@ export function configFor(plan, config) {
   next.headers = [
     ...headers.filter(isVersionRule),
     ...headers.filter((h) => !isVersionRule(h)),
+    // A site first set up outside the release workflow has no assets rule, so every file of a hosted
+    // version was served `no-cache`: each load revalidated every bundle and worker over the network, and a
+    // dropped store connection failed them ("Failed to fetch dynamically imported module", worker crashes).
+    ...(headers.some(isAssetsCacheRule) ? [] : [ASSETS_CACHE_RULE]),
   ];
   return next;
 }
+// Asset file names carry a content hash, so a file never changes under its name.
+export const ASSETS_CACHE_RULE = {
+  glob: "**/assets/**",
+  headers: { "Cache-Control": "public,max-age=31536000,immutable" },
+};
+const isAssetsCacheRule = (h) => (h.glob || h.source) === "**/assets/**";
 // Firebase Hosting writes its reserved /__/ files (init.js, the auth helpers) itself and may
 // regenerate or drop them when a version is cloned. Nothing here uploads them, so they are not ours to verify.
 const isFirebaseReserved = (file) => file.path.startsWith("/__/");
