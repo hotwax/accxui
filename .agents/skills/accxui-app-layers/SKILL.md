@@ -97,7 +97,7 @@ const createTransfer = (facilityId: string) => transferStore.createTransfer(faci
 |---|---|
 | A Maarg / Moqui REST endpoint (`oms/…`, `admin/…`, `poorti/…`) | `api({ url: "oms/orders", method: "get", params })`: **the default `baseURL` is Maarg** (`commonUtil.getMaargURL()`, `…/rest/s1/`). Don't pass it |
 | An OMS endpoint (OFBiz service names such as `findJobs`, `sendResetPasswordMail`) | `api({ baseURL: commonUtil.getOmsURL(), url: "findJobs", … })`. On Moqui-only instances `getOmsURL()` returns the REST base, so branch the url on `commonUtil.isMoqui()` when the two differ |
-| A file / PDF from the Maarg host itself | `baseURL: commonUtil.getMaargBaseURL()`, `responseType: "blob"` |
+| A file / PDF from the Maarg host itself (`/fop/apps/pdf/…`) | `baseURL: commonUtil.getMaargHostURL()`, `responseType: "blob"`. Never `getMaargBaseURL()`: after a Moqui-only login it is a bare instance name, so the request goes to the app's own host and returns its `index.html` with a 200 |
 | Response caching | `cache: true` (max age `VITE_CACHE_MAX_AGE`, default 0) |
 | A call that must **not** carry the session (another instance, a token exchange) | `client({ baseURL, url, … })`: a fresh axios with no token, no auth check, no 401 logout, every option passed through |
 

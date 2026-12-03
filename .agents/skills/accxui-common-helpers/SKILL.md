@@ -1,6 +1,6 @@
 ---
 name: accxui-common-helpers
-description: Use when AccxUI app code (any app under apps/*) or framework code in common/ (components, composables, main-thread core; worker-reachable common/db and common/core/workerRemoteApi have their own rules here) shows a toast or loader, checks an API response for an error, logs, translates a user-facing string, switches the language, formats a date / time / phone number / currency, shows a status color or product identifier, copies to the clipboard, validates an email or password, works with a cron expression, needs the OMS instance name or the OMS / Maarg URL, or is about to write a small generic helper. Triggers include commonUtil, showToast, hasError, getProductIdentificationValue, getFeatures, getStatusColor, getOMSInstanceName, getOmsURL / getMaargURL, isMoqui, logger, console.log, translate, en.json, locales, createDxpI18n, i18n.global.locale, emitter, presentLoader / dismissLoader, cookieHelper.
+description: Use when AccxUI app code (any app under apps/*) or framework code in common/ (components, composables, main-thread core; worker-reachable common/db and common/core/workerRemoteApi have their own rules here) shows a toast or loader, checks an API response for an error, logs, translates a user-facing string, switches the language, formats a date / time / phone number / currency, shows a status color or product identifier, copies to the clipboard, validates an email or password, works with a cron expression, needs the OMS instance name or the OMS / Maarg URL, or is about to write a small generic helper. Triggers include commonUtil, showToast, hasError, getProductIdentificationValue, getFeatures, getStatusColor, getOMSInstanceName, getOmsURL / getMaargURL / getMaargHostURL / getMaargBaseURL, isMoqui, logger, console.log, translate, en.json, locales, createDxpI18n, i18n.global.locale, emitter, presentLoader / dismissLoader, cookieHelper.
 ---
 
 # Framework helpers: `commonUtil`, `logger`, `translate`, `emitter`
@@ -96,7 +96,8 @@ digit and a symbol), `generateInternalId(name)` (`"My Store"` → `"MY_STORE"`).
 |---|---|
 | `getOMSInstanceName()` | the OMS instance name (`demo` from `demo.hotwax.io`), e.g. for topic names or per-instance keys |
 | `getMaargURL()` | the Maarg REST base (`https://<instance>.hotwax.io/rest/s1/`). It is already `api()`'s default `baseURL`: don't pass it (**accxui-app-layers**) |
-| `getMaargBaseURL()` | the Maarg host alone (without `/rest/s1/`), for a URL you build yourself |
+| `getMaargHostURL()` | the Maarg host as a full URL without `/rest/s1/` (`https://<instance>.hotwax.io`, `http://localhost:8080`): the `baseURL` for files served from the host root, such as `/fop/apps/pdf/…` |
+| `getMaargBaseURL()` | the raw `maarg` value as stored: a full URL or a bare instance name (`rails-uat`). Only for handing the instance on as entered (Launchpad's `oms` / `omsRedirectionUrl` link params) or recording it (telemetry). Never a `baseURL`: use `getMaargHostURL()` |
 | `getOmsURL()` | the OMS base URL (`…/api/`, or `…/rest/s1/` on Moqui): pass it as `baseURL` for OFBiz service calls |
 | `isMoqui()` | the OMS is Moqui-only (no OFBiz) |
 | `isAppEmbedded()` | running inside Shopify (**accxui-shopify-embedded**) |
