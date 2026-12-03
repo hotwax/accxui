@@ -96,7 +96,7 @@ const openPosScanner = (): Promise<any> => {
       }
       const shopConfig = await accxuiConfig.value.resolveShopifyShopConfig?.(shop)
         ?? JSON.parse(import.meta.env.VITE_SHOPIFY_SHOP_CONFIG || '{}')[shop];
-      if (!shopConfig?.apiKey || !shopConfig.maarg) {
+      if (!shopConfig) {
         throw new Error("Shop config not found");
       }
 
