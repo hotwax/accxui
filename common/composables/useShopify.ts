@@ -9,12 +9,11 @@ import { useAuth } from './useAuth';
 export function useShopify() {
   const store = useEmbeddedAppStore();
 
-  const createShopifyAppBridge = async (shop: string, host: string) => {
+  const createShopifyAppBridge = async (shop: string, host: string, apiKey = JSON.parse(import.meta.env.VITE_SHOPIFY_SHOP_CONFIG || '{}')[shop]?.apiKey) => {
   try {
     if (!shop || !host) {
       throw new Error("Shop or host missing");
     }
-    const apiKey = JSON.parse(import.meta.env.VITE_SHOPIFY_SHOP_CONFIG || '{}')[shop]?.apiKey;
     if (!apiKey) {
       throw new Error("Api Key not found");
     }
@@ -95,18 +94,16 @@ const openPosScanner = (): Promise<any> => {
       if (!shop || !host) {
         throw new Error("Shop or host missing");
       }
-      const shopConfigsStr = import.meta.env.VITE_SHOPIFY_SHOP_CONFIG as string;
-      const shopConfigs = shopConfigsStr ? JSON.parse(shopConfigsStr) : {};
-
-      if (!shopConfigs[shop]) {
+      const shopConfig = await accxuiConfig.value.resolveShopifyShopConfig?.(shop)
+        ?? JSON.parse(import.meta.env.VITE_SHOPIFY_SHOP_CONFIG || '{}')[shop];
+      if (!shopConfig?.apiKey || !shopConfig.maarg) {
         throw new Error("Shop config not found");
       }
 
-      const shopConfig = shopConfigs[shop as string];
       const maargUrl = shopConfig.maarg || '';
 
       // 1. Create Bridge
-      const app = await createShopifyAppBridge(shop, host);
+      const app = await createShopifyAppBridge(shop, host, shopConfig.apiKey);
       
       // 2. Get Session Token
       const token = await getSessionTokenFromShopify(app);
