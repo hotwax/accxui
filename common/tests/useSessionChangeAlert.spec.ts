@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { mount } from "@vue/test-utils";
 
-const alertStub = vi.hoisted(() => ({ present: vi.fn(async () => {}) }));
+const alertStub = vi.hoisted(() => ({ present: vi.fn(async () => {}), dismiss: vi.fn(async () => true) }));
 const create = vi.hoisted(() => vi.fn(async (_options: any) => alertStub));
 const embedded = vi.hoisted(() => ({ value: false }));
 
@@ -26,6 +26,7 @@ import { useSessionChangeAlert } from "../composables/useSessionChangeAlert";
 
 const setCookie = (name: string, value: string) => { document.cookie = `${name}=${encodeURIComponent(value)}; path=/`; };
 const setSession = (oms: string, userId: string, maarg: string) => {
+  setCookie("token", `token-${oms}-${userId}`);
   setCookie("oms", oms);
   setCookie("userId", userId);
   setCookie("maarg", maarg);
@@ -231,6 +232,83 @@ describe("useSessionChangeAlert", () => {
 
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0][0].header).toBe("Signed in to another instance");
+  });
+
+  // Signed in to B in another tab, then logged out there: the alert would name a session that is gone.
+  it("closes the alert once the session that replaced this one logs out", async () => {
+    wrapper = mountWatcher();
+    setSession("adoc-hn", "u1", "https://adoc-hn-maarg.test");
+    tick();
+    await vi.waitFor(() => expect(alertStub.present).toHaveBeenCalled());
+
+    setCookie("token", ""); // the other tab's logout clears token and userId, and keeps oms
+    setCookie("userId", "");
+    tick();
+
+    await vi.waitFor(() => expect(alertStub.dismiss).toHaveBeenCalledTimes(1));
+    tick();
+    expect(alertStub.dismiss).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("also closes it when the replacing session's token expires", async () => {
+    wrapper = mountWatcher();
+    setCookie("oms", "adoc-hn");
+    tick();
+    await vi.waitFor(() => expect(alertStub.present).toHaveBeenCalled());
+
+    setCookie("expirationTime", String(Date.now() - 1));
+    tick();
+
+    await vi.waitFor(() => expect(alertStub.dismiss).toHaveBeenCalledTimes(1));
+    setCookie("expirationTime", "");
+  });
+
+  it("keeps the alert while the cookies still hold a live session, even a third one", async () => {
+    wrapper = mountWatcher();
+    setCookie("oms", "adoc-hn");
+    tick();
+    await vi.waitFor(() => expect(alertStub.present).toHaveBeenCalled());
+
+    setSession("adoc-xx", "u3", "https://adoc-xx-maarg.test");
+    tick();
+    tick();
+
+    expect(alertStub.dismiss).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again if another session replaces this tab's after the alert closed", async () => {
+    wrapper = mountWatcher();
+    setCookie("oms", "adoc-hn");
+    tick();
+    await vi.waitFor(() => expect(alertStub.present).toHaveBeenCalled());
+    setCookie("token", "");
+    setCookie("userId", "");
+    tick();
+    await vi.waitFor(() => expect(alertStub.dismiss).toHaveBeenCalled());
+
+    setSession("adoc-xx", "u3", "https://adoc-xx-maarg.test"); // another login elsewhere
+    tick();
+
+    await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+  });
+
+  it("does not show the alert when a logout elsewhere ends it while it is being built", async () => {
+    let finishCreate: () => void = () => {};
+    create.mockImplementationOnce((_options: any) => new Promise((resolve) => { finishCreate = () => resolve(alertStub); }));
+    wrapper = mountWatcher();
+    setCookie("oms", "adoc-hn");
+    tick();
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+
+    setCookie("token", "");
+    setCookie("userId", "");
+    tick();
+    finishCreate();
+    for (let i = 0; i < 10; i++) await Promise.resolve(); // past the point where it would present
+
+    expect(alertStub.present).not.toHaveBeenCalled();
   });
 
   it("stops watching once unmounted", () => {

@@ -148,7 +148,10 @@ login), and `maarg` against its value when the tab was first seen signed in (nev
 page). It reports only a change from a session the tab was seen holding: a page that loads with another
 session's cookies isn't authenticated and goes to Login. On a change it emits `sessionChanged` (the app
 db sync stops on it) and shows a reload alert that can't be dismissed. Its Reload clears the app's `localStorage` (saved stores, which
-only logout resets) and reloads, so the app signs in again from the cookies and runs `postLogin`. Embedded apps keep a per-tab session
+only logout resets) and reloads, so the app signs in again from the cookies and runs `postLogin`. It keeps
+watching while the alert is open: if the session that replaced this one logs out (or its token expires),
+the alert closes, since it would name a session that no longer exists; the tab's next api call then finds
+no session and the request guard logs it out. Embedded apps keep a per-tab session
 and are skipped; a cleared `userId` is a logout, handled by the 401 / `INVALID_APP_CONTEXT` path. Its
 strings ("Signed in to another instance", "This browser is now signed in to {instance} from another tab or
 app. Reload to continue.", "Session changed", "This browser is now signed in to a different session from

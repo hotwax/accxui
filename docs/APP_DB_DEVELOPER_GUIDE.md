@@ -980,6 +980,10 @@ every tab and HotWax app on the domain, so a login elsewhere replaces it without
   be dismissed ("Signed in to another instance", or "Session changed" for another user or Maarg). Its
   Reload button clears the app's `localStorage` (saved Pinia stores and instance caches, which only logout
   resets) before reloading, so the app starts from the cookies: Login signs in with them and runs `postLogin`.
+  The watcher keeps running while the alert is open: if the replacing session then logs out (its
+  `token` and `userId` cookies go) or its token expires, the alert closes, so it never names a session
+  that no longer exists. The tab's next api call finds no session, and the request guard logs it out.
+  The sync stays stopped until the page reloads.
 - The sync service checks before every token push, so the worker is never handed a token the old
   instance's server rejects (`The Claim 'iss' value doesn't match the required issuer`) even without the
   watcher.

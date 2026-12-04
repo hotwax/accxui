@@ -29,10 +29,13 @@ const SESSION_COOKIES = ["oms", "maarg", "userId"];
  *
  * On a change it emits `sessionChanged` (the app db sync stops on it) and shows a reload alert
  * that can't be dismissed. The same alert shows when the sync service detects a switch first.
- * Mount once, in App.vue.
+ * It keeps watching while the alert is open: if the session that replaced this one then logs out,
+ * the alert would name a session that no longer exists, so it closes. Mount once, in App.vue.
  */
 export function useSessionChangeAlert() {
   let shown = false;
+  /** The open reload alert, so a logout elsewhere can close it. */
+  let openAlert: { dismiss: () => Promise<boolean> } | null = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let removeRouteHook: (() => void) | null = null;
   /** The `maarg` cookie this tab signed in with; null until the tab is first seen signed in. */
@@ -71,10 +74,37 @@ export function useSessionChangeAlert() {
     return cookieMaarg !== signedInMaarg ? { field: "maarg", from: signedInMaarg, to: cookieMaarg } : null;
   }
 
+  /**
+   * The cookies still hold a session: a token that hasn't expired, and a user. False after a logout (it
+   * clears `token` and `userId`) or once the token expires. Named after the request guard's check, which
+   * logs a tab out when the cookies hold no session rather than another one.
+   */
+  function hasLiveCookieSession() {
+    const cookie = cookieHelper();
+    if (!cookie.get("token") || !cookie.get("userId")) return false;
+    const expiry = Number(cookie.get("expirationTime"));
+    return !expiry || expiry > Date.now();
+  }
+
   function checkSession() {
-    if (shown) return;
+    if (shown) {
+      if (!hasLiveCookieSession()) void closeAfterLogoutElsewhere();
+      return;
+    }
     const change = detectChange();
     if (change) emitter.emit(SESSION_CHANGED, change);
+  }
+
+  /**
+   * The session that replaced this tab's logged out while the alert was open: the alert would name a session
+   * that no longer exists, so close it. Nothing else: this tab's next api call finds no session and the
+   * request guard logs it out, as for any logout elsewhere. Watching goes on against this tab's own session.
+   */
+  async function closeAfterLogoutElsewhere() {
+    shown = false; // first, so the next check (poll, cookie change) doesn't run this twice
+    const alert = openAlert;
+    openAlert = null;
+    await alert?.dismiss();
   }
 
   /**
@@ -93,7 +123,6 @@ export function useSessionChangeAlert() {
   async function showReloadAlert(change: SessionChange) {
     if (shown) return;
     shown = true;
-    stopWatching();
     // Another instance names it; another user or Maarg on the same instance gets the general message.
     const toInstance = !change.field || change.field === "oms";
     const alert = await alertController.create({
@@ -109,6 +138,9 @@ export function useSessionChangeAlert() {
       }],
       htmlAttributes: { "data-testid": "session-changed-alert" },
     });
+    // A logout elsewhere while the alert was being built already ended it: don't show it.
+    if (!shown) return;
+    openAlert = alert;
     await alert.present();
   }
 
