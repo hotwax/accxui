@@ -5,6 +5,7 @@ import {
   planChange,
   configFor,
   verifyFileChanges,
+  ASSETS_CACHE_RULE,
 } from "./plans.mjs";
 import { resolveTarget } from "./catalog.mjs";
 const base = {
@@ -248,7 +249,7 @@ test("publish routes are scoped and existing security/redirect rules survive", (
     planChange({ ...base, action: "publish", version: "v3.0.0" }),
     original,
   );
-  assert.deepEqual(next.headers.at(-2), original.headers[0]);
+  assert.deepEqual(next.headers.filter((h) => h.glob === "**"), original.headers);
   assert.deepEqual(next.redirects, original.redirects);
   assert.equal(
     new RegExp(next.rewrites[0].regex).test("/v3.0.0/products"),
@@ -543,4 +544,34 @@ test("rebuild replaces obsolete hashed assets only inside rebuilt version direct
       ),
     /Stale rebuilt/,
   );
+});
+test("a site without an assets rule gets the immutable asset cache after its version rules", () => {
+  // The production inventory count site on 30 Nov 2026: version no-cache rules, the security rule, the
+  // manifest rule, and no assets rule, so every bundle and worker was revalidated on every load.
+  const live = {
+    headers: [
+      { regex: "^/v2\\.0\\.0(?:/.*)?$", headers: { "Cache-Control": "no-cache" } },
+      { glob: "**", headers: { "X-Content-Type-Options": "NoSniff" } },
+      { glob: "/hosted-versions.json", headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } },
+    ],
+  };
+  const next = configFor(planChange({ ...base, action: "publish", version: "v3.0.0" }), live);
+  const assets = next.headers.findIndex((h) => h.glob === "**/assets/**");
+  assert.deepEqual(next.headers[assets], ASSETS_CACHE_RULE);
+  const versionRules = next.headers
+    .map((h, i) => (h.regex && new RegExp(h.regex).test("/v3.0.0/assets/app.js")) || (h.regex && new RegExp(h.regex).test("/v2.0.0/assets/app.js")) ? i : -1)
+    .filter((i) => i >= 0);
+  assert.equal(versionRules.length, 2);
+  assert.ok(versionRules.every((i) => i < assets), "the assets rule must come after every version rule");
+  // Applying another operation keeps exactly one assets rule.
+  const again = configFor(planChange({ ...base, action: "default", version: "v1.0.0" }), next);
+  assert.equal(again.headers.filter((h) => (h.glob || h.source) === "**/assets/**").length, 1);
+});
+test("an existing assets rule is kept as it is", () => {
+  const assets = {
+    source: "**/assets/**",
+    headers: [{ key: "Cache-Control", value: "public,max-age=31536000,immutable" }],
+  };
+  const next = configFor(planChange({ ...base, action: "publish", version: "v3.0.0" }), { headers: [assets] });
+  assert.deepEqual(next.headers.filter((h) => (h.glob || h.source) === "**/assets/**"), [assets]);
 });
