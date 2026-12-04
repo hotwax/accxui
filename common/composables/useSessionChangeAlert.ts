@@ -61,6 +61,10 @@ export function useSessionChangeAlert() {
     // A cleared cookie is a logout elsewhere (it clears userId), not a new session: the
     // 401 / INVALID_APP_CONTEXT path handles it.
     if (!cookieOms || !cookieUserId) return null;
+    // An expired token is no session either, even with its oms and userId cookies left in place: reporting
+    // it would reopen the alert that closed because that session ended. Checked after the reset above, so a
+    // tab that signs out and in again still takes a new baseline.
+    if (!hasLiveCookieSession()) return null;
     // Report only a change from a session this tab was seen holding. A page that loads with cookies of
     // another session isn't authenticated (isAuthenticated compares the same pairs) and goes to Login;
     // an alert there would come back after every Reload.

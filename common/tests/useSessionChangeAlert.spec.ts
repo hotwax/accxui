@@ -62,6 +62,7 @@ describe("useSessionChangeAlert", () => {
     embedded.value = false;
     route.value = { name: "Funnel" };
     setSession("adoc-ni", "u1", "https://adoc-ni-maarg.test");
+    setCookie("expirationTime", "");
     accxuiConfig.value = { ...accxuiConfig.value, oms: "adoc-ni", current: { userId: "u1" }, router };
   });
 
@@ -259,9 +260,16 @@ describe("useSessionChangeAlert", () => {
 
     setCookie("expirationTime", String(Date.now() - 1));
     tick();
-
     await vi.waitFor(() => expect(alertStub.dismiss).toHaveBeenCalledTimes(1));
-    setCookie("expirationTime", "");
+
+    // Codex review: the expired cookies stay as they are; the next checks must not reopen the alert.
+    for (let i = 0; i < 3; i++) {
+      tick();
+      for (let j = 0; j < 10; j++) await Promise.resolve();
+    }
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(alertStub.dismiss).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the alert while the cookies still hold a live session, even a third one", async () => {
