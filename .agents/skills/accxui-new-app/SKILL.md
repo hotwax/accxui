@@ -124,6 +124,14 @@ export default defineConfig(({ mode }) => {
 });
 ```
 
+**Update prompt (optional):** to tell users when a new build is deployed, swap the `VitePWA({ … selfDestroying … })`
+line for `VitePWA(appUpdatePwaOptions({ manifest }))` (`import { appUpdatePwaOptions } from "../../common/vite/appUpdatePwa"`)
+and call `useAppUpdate().startAppUpdateWatch()` from `@common` in `App.vue`'s `onMounted`. It builds the
+framework's detect-only worker (`common/pwa/sw.ts`) as `sw.js`: it caches nothing and needs no Firebase cache
+headers. `useAppUpdate` registers it with `register-service-worker`; a new build's worker waits, the framework
+toast offers Update (`SKIP_WAITING`, then a reload), and `updateAvailable` / `applyUpdate` drive a Settings button too. The app's `en.json` needs
+`"New version available, click update to get latest version"`, `"Dismiss"` and `"Update"`. Order Routing is the reference.
+
 Without `dedupe`, the app and `common/` load two copies of Vue / Pinia / Ionic: stores and
 `provide`/`inject` silently stop sharing state.
 
@@ -372,12 +380,15 @@ registers its own (Order Manager's main-thread call is dead code).
 import { IonApp, IonRouterOutlet, IonSplitPane, loadingController } from "@ionic/vue";
 import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute } from "vue-router";
-import { emitter, FastTravel, translate, useAuth } from "@common";
+import { emitter, FastTravel, translate, useAuth, useSessionChangeAlert } from "@common";
 import Menu from "@/components/Menu.vue";
 import { startAppDbSync } from "@/db/appDbSync";
 import { useUserStore } from "@/store/user";
 
 const route = useRoute();
+// A login elsewhere (another instance, Maarg or user) replaces the shared session cookies: stop the
+// sync and ask the user to reload. Every app, with or without an app db; once, here.
+useSessionChangeAlert();
 let loader: HTMLIonLoadingElement | null = null;
 
 // `any`: the framework emitter is an untyped mitt(), and a typed default fails vue-tsc (TS2769).
