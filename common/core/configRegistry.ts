@@ -14,6 +14,7 @@ export interface Config {
   postLogout: () => Promise<void>;
   preLogout: () => Promise<void>; // runs only in case when its manual logout and not unauth or invalid app context
   postLogin: () => Promise<void>;
+  resolveShopifyShopConfig?: (shop: string) => Promise<{ apiKey: string; maarg: string } | undefined>;
   router: any;
 }
 
