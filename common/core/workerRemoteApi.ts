@@ -42,8 +42,9 @@ export default async function workerRemoteApi(customConfig: {
   params?: any;
   baseURL?: string;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }) {
-  const { url, method = "GET", data, params, baseURL, headers = {} } = customConfig;
+  const { url, method = "GET", data, params, baseURL, headers = {}, signal } = customConfig;
 
   // Build URL
   let baseUrl = baseURL || '';
@@ -72,6 +73,7 @@ export default async function workerRemoteApi(customConfig: {
 
   const fetchOptions: RequestInit = {
     method,
+    ...(signal ? { signal } : {}),
     headers: {
       "Content-Type": "application/json",
       ...headers
@@ -111,6 +113,7 @@ export async function workerGet(
     params,
     method: "GET",
     headers: { Authorization: `Bearer ${ctx.token}` },
+    signal: ctx.signal,
   });
 }
 
@@ -125,6 +128,7 @@ export async function workerPost(
     data,
     method: "POST",
     headers: { Authorization: `Bearer ${ctx.token}` },
+    signal: ctx.signal,
   });
 }
 
@@ -189,14 +193,16 @@ export async function pageAll(options: {
   const {
     ctx, url, collectionKey, strictCollection = false, params = {},
     batchSize = 250, unpaged = false, keyOf, maxPages = 40, label = url,
-    requireComplete = false, signal,
+    requireComplete = false, signal: providedSignal,
   } = options;
+  const signal = providedSignal ?? ctx.signal;
   if (unpaged || batchSize === 0) {
     // Single request, but still ask for a full page: Moqui defaults to 20 rows when no page
     // size is given, which silently truncates a snapshot to its first 20 records.
     const singlePageSize = batchSize || 250;
     if (signal?.aborted) throw signal.reason ?? new Error(`[sync] ${label}: aborted`);
-    const resp = await workerGet(ctx, url, { ...params, pageSize: singlePageSize, viewSize: singlePageSize });
+    const resp = await workerGet({ ...ctx, signal }, url, { ...params, pageSize: singlePageSize, viewSize: singlePageSize });
+    if (signal?.aborted) throw signal.reason ?? new Error(`[sync] ${label}: aborted`);
     if (strictCollection) assertCollectionShape(resp, collectionKey, label);
     const rows = unwrapCollection(resp, collectionKey);
     return rows ?? [];
@@ -214,7 +220,8 @@ export async function pageAll(options: {
       viewIndex: pageIndex,
       viewSize: batchSize,
     };
-    const resp = await workerGet(ctx, url, pageParams);
+    const resp = await workerGet({ ...ctx, signal }, url, pageParams);
+    if (signal?.aborted) throw signal.reason ?? new Error(`[sync] ${label}: aborted`);
     if (strictCollection) assertCollectionShape(resp, collectionKey, label);
     const rows = unwrapCollection(resp, collectionKey);
     if (!rows || rows.length === 0) break;

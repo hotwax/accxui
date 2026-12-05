@@ -50,6 +50,8 @@ export interface QueryOptions {
 
 export interface SyncContext {
   token: string;
+  /** Aborted when the view drops this activation, or the worker stops. */
+  signal?: AbortSignal;
   now: number;
   /** OMS instance being synced. Databases are per-OMS, and the worker cannot read it from cookies. */
   omsInstance: string;
