@@ -1,6 +1,6 @@
 ---
 name: accxui-fast-travel
-description: Use when an AccxUI app (any app under apps/* or a new one) links to another HotWax app, mounts the Cmd/Ctrl+K app switcher, or registers a new app in the suite. Triggers include FastTravel, current-app, useFastTravel, openApp, buildAppUrl, getFastTravelApps, getFastTravelApp, fastTravelRegistry.ts, VITE_LAUNCHPAD_URL, VITE_ORDER_MANAGER_URL, VITE_ORDER_ROUTING_URL, VITE_JOB_MANAGER_URL, VITE_COMPANY_URL, VITE_PRODUCTS_URL, VITE_TRANSFERS_URL, VITE_CYCLE_COUNT_URL, VITE_PREORDER_URL, a "view in Company / Order Routing" link, a hardcoded https://<app>.hotwax.io URL, "Go to Launchpad", or a palette entry that opens the wrong host.
+description: Use when an AccxUI app (any app under apps/* or a new one) links to another HotWax app, mounts the Cmd/Ctrl+K app switcher, or registers a new app in the suite. Triggers include FastTravel, current-app, useFastTravel, openApp, buildAppUrl, getFastTravelApps, getFastTravelApp, fastTravelRegistry.ts, VITE_LAUNCHPAD_URL, VITE_ORDER_MANAGER_URL, VITE_ORDER_ROUTING_URL, VITE_JOB_MANAGER_URL, VITE_COMPANY_URL, VITE_PRODUCTS_URL, VITE_TRANSFERS_URL, VITE_INVENTORY_URL, VITE_CYCLE_COUNT_URL, VITE_PREORDER_URL, a "view in Company / Order Routing" link, a hardcoded https://<app>.hotwax.io URL, "Go to Launchpad", or a palette entry that opens the wrong host.
 ---
 
 # Fast Travel: links between HotWax apps
@@ -14,7 +14,7 @@ description: Use when an AccxUI app (any app under apps/* or a new one) links to
    `useFastTravel().openApp(appId, { path, query, newTab })`. *Why:* URLs differ per deployment and
    are overridden by env; the registry applies that.
 2. **Ids are the registry's** (`launchpad`, `order-manager`, `order-routing`, `job-manager`,
-   `company`, `products`, `preorder`, `transfers`, `cycle-count`). BOPIS and Fulfillment aren't in it
+   `company`, `products`, `preorder`, `inventory`, `transfers`, `cycle-count`). BOPIS and Fulfillment aren't in it
    yet: add them (below) before linking to them.
 3. **`buildAppUrl` returns `null`** for an unknown id: hide or disable the link then, never render
    `href="null"`. A blank or missing `VITE_*_URL` override falls back to the production URL in the

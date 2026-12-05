@@ -1,5 +1,6 @@
 import {
   appsOutline,
+  cubeOutline,
   shuffleOutline,
   bagCheckOutline,
   businessOutline,
@@ -48,6 +49,7 @@ const URLS = {
   company: configuredUrl(import.meta.env.VITE_COMPANY_URL, "https://company.hotwax.io"),
   products: configuredUrl(import.meta.env.VITE_PRODUCTS_URL, "https://products.hotwax.io"),
   preorder: configuredUrl(import.meta.env.VITE_PREORDER_URL, "https://preorder.hotwax.io"),
+  inventory: configuredUrl(import.meta.env.VITE_INVENTORY_URL, "https://inventory.hotwax.io"),
   transfers: configuredUrl(import.meta.env.VITE_TRANSFERS_URL, "https://transfers.hotwax.io"),
   cycleCount: configuredUrl(import.meta.env.VITE_CYCLE_COUNT_URL, "https://inventorycount.hotwax.io")
 };
@@ -64,6 +66,7 @@ const APPS: FastTravelApp[] = [
   { id: "company",      name: "Company",       description: "Product stores, facilities & setup", icon: businessOutline, color: "medium",   baseUrl: URLS.company },
   { id: "products",     name: "Products",      description: "Catalog & product data",     icon: pricetagsOutline,      color: "tertiary",  baseUrl: URLS.products },
   { id: "preorder",     name: "PreOrder",      description: "Purchase orders & inbound",  icon: fileTrayFullOutline,   color: "secondary", baseUrl: URLS.preorder },
+  { id: "inventory",    name: "Inventory",     description: "Stock, cycle counts & transfers", icon: cubeOutline,        color: "primary",   baseUrl: URLS.inventory },
   { id: "transfers",    name: "Transfers",     description: "Transfer orders between facilities", icon: swapHorizontalOutline, color: "tertiary", baseUrl: URLS.transfers },
   { id: "cycle-count",  name: "Cycle Count",   description: "Counts & inventory variance", icon: clipboardOutline,      color: "success",   baseUrl: URLS.cycleCount }
 ];
