@@ -391,7 +391,7 @@ describe("createSyncHarness screen activation", () => {
       harness.stop();
     });
 
-    it("marks a pass that finished after its screen left as not current", async () => {
+    it("does not publish completion for an abandoned pass", async () => {
       let release!: () => void;
       const gate = new Promise<void>((resolve) => { release = resolve; });
       registerSyncDomain(domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn(async () => { await gate; return 1; }) }));
@@ -404,7 +404,7 @@ describe("createSyncHarness screen activation", () => {
       release();
       await tick(); await tick();
 
-      expect(posted.find((m) => m.type === "sync-end" && m.domain === "live")).toMatchObject({ current: false });
+      expect(posted.find((m) => m.type === "sync-end" && m.domain === "live")).toBeUndefined();
       harness.stop();
     });
   });

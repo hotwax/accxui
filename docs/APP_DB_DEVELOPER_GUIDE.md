@@ -277,6 +277,16 @@ domains of the framework tables the APP picked, not the APP's own or overridden 
 Actions are injected rather than imported, because the card must refresh through the same service
 that owns your app's worker.
 
+### Cancelling work when a page leaves
+
+The polling harness aborts an activation's `ctx.signal` when the view drops its name/args key,
+and aborts all running work on `stop()`. `workerGet`, `workerPost`, and `pageAll` forward that signal
+to fetch. Pagination stops without returning a partial snapshot for pruning. A cancelled pass does
+not publish success/error or advance its polling clock, and queued jobs from a retired view are skipped.
+Unchanged activations and the login seed set keep running. An on-demand mutation refetch is independent
+of view polling. Domains that do additional fan-out work should check `ctx.signal?.aborted` before
+starting each follow-up task; cancellation is cooperative for non-network work.
+
 ### 1d. `appDb.entity()` — for worker sync domains
 
 One-shot reads and writes, used by the worker's sync domains (`src/workers/**`) and `src/db/**`.

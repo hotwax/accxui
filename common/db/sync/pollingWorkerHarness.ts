@@ -82,6 +82,9 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
   let viewDomains: ActiveDomain[] = [];
   let baseTickMs = DEFAULT_BASE_TICK_MS;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = true;
+  let lifecycleGeneration = 0;
+  const runningControllers = new Map<AbortController, string | null>();
   let activeTick: Promise<void> | null = null;
   let activeTickForced = false;
   let activeTickScope: "view" | "all" = "view";
@@ -190,7 +193,10 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
     entry: ActiveDomain,
     force = false,
     propagateError = false,
+    activeOnly = false,
   ): Promise<number> {
+    const clockKey = activationKey(entry);
+    if (activeOnly && (stopped || !isActive(clockKey))) return 0;
     const domain: SyncDomain | undefined = getSyncDomain(entry.name);
     if (!domain) {
       const error = new Error(`unregistered domain "${entry.name}"`);
@@ -199,12 +205,16 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
 
       return 0;
     }
+    const controller = new AbortController();
+    runningControllers.set(controller, activeOnly ? clockKey : null);
     post({ type: "sync-start", domain: entry.name });
-    const clockKey = activationKey(entry);
     try {
-      const written = await domain.sync(ctx, entry.args, { force });
+      const written = await domain.sync({ ...ctx, signal: controller.signal }, entry.args, { force });
+      // An abandoned pass must not reset the clock or mark a replacement view as loaded.
+      if (controller.signal.aborted) return 0;
       const interval = effectiveInterval(entry, domain);
       const completed = force || interval !== undefined || await clientFor(ctx.omsInstance).syncedThisLogin(entry.name);
+      if (controller.signal.aborted) return 0;
       const at = Date.now();
       if (completed) {
         lastRunAt[clockKey] = at;
@@ -222,6 +232,7 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
 
       return written as number;
     } catch (err) {
+      if (controller.signal.aborted) return 0;
       // A domain with an interval waits that interval before retrying; one without waits
       // RETRY_WITHOUT_INTERVAL_MS, and stays due until a pass completes.
       if (effectiveInterval(entry, domain) !== undefined) lastRunAt[clockKey] = Date.now();
@@ -233,6 +244,8 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
       if (propagateError) throw err;
 
       return 0;
+    } finally {
+      runningControllers.delete(controller);
     }
   }
 
@@ -240,14 +253,18 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
     entry: ActiveDomain,
     force = false,
     propagateError = false,
+    activeOnly = false,
   ): Promise<number> {
+    const generation = lifecycleGeneration;
     return runExclusiveDomainOperation(
       entry.name,
-      () => executeDomain(entry, force, propagateError),
+      () => generation === lifecycleGeneration ? executeDomain(entry, force, propagateError, activeOnly) : Promise.resolve(0),
     );
   }
 
   async function executeTick(force: boolean, scope: "view" | "all", propagateErrors: boolean): Promise<void> {
+    if (stopped) return;
+    const generation = lifecycleGeneration;
     const now = Date.now();
     activeTickGeneration = viewGeneration;
     const due = force
@@ -260,13 +277,14 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
       // Sequential: these share one thread and one backend; parallel bursts buy nothing here.
       const failures: Array<{ domain: string; error: unknown }> = [];
       for (const entry of due) {
+        if (generation !== lifecycleGeneration) break;
         try {
           const inFlight = activationRuns.get(activationKey(entry));
           if (inFlight) {
             await inFlight.catch((error) => { if (propagateErrors) throw error; });
             continue;
           }
-          await runDomain(entry, force, propagateErrors);
+          await runDomain(entry, force, propagateErrors, true);
         } catch (error) {
           failures.push({ domain: entry.name, error });
         }
@@ -309,7 +327,7 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
    * `setDomains`. One queued pass serves every later forced request; an "all" request widens it.
    */
   function tick(force = false, propagateErrors = false, scope: "view" | "all" = "view"): Promise<void> {
-    if (!ctx.token) return Promise.resolve(); // wait until start() supplies a token
+    if (stopped || !ctx.token) return Promise.resolve(); // wait until start() supplies a token
     if (!activeTick) return beginTick(force, scope, propagateErrors);
     if (!force) return activeTick;
     const runningCovers = activeTickForced
@@ -335,6 +353,10 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
   }
 
   function stop(): void {
+    stopped = true;
+    lifecycleGeneration += 1;
+    for (const controller of runningControllers.keys()) controller.abort();
+    activationRuns.clear();
     if (timer) {
       clearInterval(timer);
       timer = null;
@@ -343,6 +365,8 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
 
   async function start(payload: HarnessStartPayload): Promise<void> {
     stop();
+    const generation = lifecycleGeneration;
+    stopped = false;
     ctx = { maargUrl: payload.maargUrl, token: payload.token, omsInstance: payload.omsInstance, now: Date.now() };
     baseDomains = payload.domains ?? getAllSyncDomains()
       .filter((d) => d.syncClass === "B")
@@ -355,8 +379,10 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
       post({ type: "sync-error", domain: "__start", message: error.message });
       throw error;
     }
+    if (generation !== lifecycleGeneration) return;
     dropClocks();
     await tick();
+    if (generation !== lifecycleGeneration) return;
     timer = setInterval(() => void tick(), baseTickMs);
   }
 
@@ -367,6 +393,13 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
     // Drop run history only for activations no longer active, so a re-activation bootstraps again
     // while the start set keeps its once-per-login clock.
     const keys = new Set(activeDomains().map(activationKey));
+    for (const [controller, key] of runningControllers) {
+      if (key && !keys.has(key)) controller.abort();
+    }
+    // A re-entered scope gets a new pass even while its cancelled predecessor is unwinding.
+    for (const key of activationRuns.keys()) {
+      if (!keys.has(key)) activationRuns.delete(key);
+    }
     dropClocks(keys);
     // A dropped activation's passes no longer answer "has this screen's data been fetched". Reset a
     // domain unless an activation of it that was already active survives (the start set, say).
@@ -395,7 +428,7 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
       // Sequential among themselves, like a tick. Skipped if the screen moved on before its turn.
       const run = previous
         .catch(() => undefined)
-        .then(() => (isActive(key) ? runDomain(entry, false, true) : 0));
+        .then(() => (isActive(key) ? runDomain(entry, false, true, true) : 0));
       previous = run;
       activationRuns.set(key, run);
       // Removed once settled; the catch only marks the rejection handled, `sync-error` reported it.
@@ -408,7 +441,7 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
   function syncDomainNow(domain: string): Promise<number> {
     const entry = activeDomains().find((candidate) => candidate.name === domain) ?? { name: domain };
 
-    return runDomain(entry, true, true);
+    return runDomain(entry, true, true, isActive(activationKey(entry)));
   }
 
   async function runTargetedRefetch(
