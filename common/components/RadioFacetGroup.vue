@@ -1,26 +1,30 @@
 <template>
-  <ion-radio-group :value="modelValue" @ionChange="onChange">
-    <div class="radio-facets">
-      <ion-item lines="none" v-for="opt in options" :key="opt.value">
+  <ion-radio-group :value="modelValue" @ion-change="onChange">
+    <ion-list class="radio-facets">
+      <ion-item v-for="opt in options" :key="opt.value" lines="none">
         <ion-radio :value="opt.value" :label-placement="labelPlacement" :disabled="opt.disabled">
           <slot name="option" :option="opt">
             <ion-label class="ion-text-wrap">
               {{ opt.primary }}
-              <p v-if="opt.secondary">{{ opt.secondary }}</p>
-              <p v-if="opt.meta" class="meta">{{ opt.meta }}</p>
+              <p v-if="opt.secondary">
+                {{ opt.secondary }}
+              </p>
+              <p v-if="opt.meta" class="meta">
+                {{ opt.meta }}
+              </p>
             </ion-label>
           </slot>
         </ion-radio>
       </ion-item>
-    </div>
+    </ion-list>
   </ion-radio-group>
 </template>
 
 <script lang="ts" setup>
-import { IonItem, IonLabel, IonRadio, IonRadioGroup } from '@ionic/vue';
-import type { PropType } from 'vue';
+import { IonItem, IonLabel, IonList, IonRadio, IonRadioGroup } from "@ionic/vue";
+import type { PropType } from "vue";
 
-type LabelPlacement = 'end' | 'fixed' | 'start' | 'stacked';
+type LabelPlacement = "end" | "fixed" | "start" | "stacked";
 
 interface RadioFacetOption {
   value: string | number;
@@ -30,10 +34,10 @@ interface RadioFacetOption {
   disabled?: boolean;
 }
 
-const props = defineProps({
+defineProps({
   modelValue: {
     type: [String, Number],
-    default: ''
+    default: ""
   },
   options: {
     type: Array as () => RadioFacetOption[],
@@ -41,16 +45,16 @@ const props = defineProps({
   },
   labelPlacement: {
     type: String as PropType<LabelPlacement>,
-    default: 'end'
+    default: "end"
   }
 });
 
-const emit = defineEmits(['update:modelValue', 'change']);
+const emit = defineEmits(["update:modelValue", "change"]);
 
 const onChange = (event: CustomEvent) => {
   const value = event.detail.value;
-  emit('update:modelValue', value);
-  emit('change', value);
+  emit("update:modelValue", value);
+  emit("change", value);
 };
 </script>
 
@@ -61,6 +65,7 @@ const onChange = (event: CustomEvent) => {
   overflow-x: scroll;
   gap: var(--spacer-xs);
   margin: 8px 0 6px;
+  padding: 0;
 }
 
 .radio-facets > ion-item {

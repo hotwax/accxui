@@ -28,6 +28,10 @@ data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-
 6. **Add a `data-testid`** to interactive elements and to loading / empty / error states in new
    markup (summarised under Test ids; **accxui-test-ids** has the full rules).
 
+### Single-select lists
+
+Use an `ion-list` with a single `ion-radio-group` and one `ion-item` containing an `ion-radio` per choice. Include “All” as a radio when it clears the filter. Put the label inside the radio. Keep any draft selection local until Apply. See the shared `ionic-list/single-select-radio` lint rule.
+
 ## A page
 
 ```vue
