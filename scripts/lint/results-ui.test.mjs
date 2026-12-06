@@ -24,7 +24,8 @@ test("uses the reference results header for sorting and bulk selection", async (
     '<FindResultsHeader><OrderSortPopover v-model="sort"/></FindResultsHeader>',
   ]) {assert.ok((await lint(page(bad))).length, bad);}
   assert.deepEqual(await lint(page('<FindResultsHeader :selectable="false" :count-label="count"><OrderSortPopover v-model="sort"/></FindResultsHeader>')), []);
-  assert.ok((await lint('<template><ion-content><ion-searchbar/><ion-select v-model="sort"/><ion-list/></ion-content></template>')).includes("sort"));
+  assert.deepEqual(await lint('<template><ion-content><ion-searchbar/><ion-select v-model="sort"/><ion-list/></ion-content></template>'), []);
+  assert.ok((await lint('<template><ion-content><ion-card><ion-searchbar/></ion-card><ion-select v-model="sort"/><ion-list/></ion-content></template>')).includes("sort"));
   const native = '<ion-list-header><ion-checkbox v-if="selectMode" :checked="allSelected" :indeterminate="someSelected && !allSelected" aria-label="Select loaded records" @ionChange="selectAll"/><ion-label>{{ resultsSummary }}</ion-label><OrderSortPopover v-model="sort"/><ion-button @click="toggleSelectMode">{{ selectMode ? "Done" : "Select" }}</ion-button></ion-list-header>';
   assert.deepEqual(await lint(page(native)), []);
   assert.ok((await lint(page(native.replace(':indeterminate="someSelected && !allSelected"', '')))).includes("bulk"));

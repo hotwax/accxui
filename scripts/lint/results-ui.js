@@ -23,7 +23,14 @@ const headerRule = {
     const source = context.sourceCode;
     if(/\/(?:common|src)\/components\/(?:common\/)?FindResultsHeader\.vue$/.test(context.filename)) {return {};}
     const template = source.ast.templateBody ? source.getText(source.ast.templateBody) : "";
-    const page = isFind.test(template) || (/<ion-?searchbar\b/i.test(template) && /<ion-?list\b/i.test(template));
+    // A detail editor or a picker may also have a searchbar and a list.
+    // Only treat a native search card followed by its results as a find surface.
+    function contains(n, predicate) {
+      return n?.type === "VElement" && (predicate(n) || n.children.some(child => contains(child, predicate)));
+    }
+    const body = source.ast.templateBody;
+    const page = isFind.test(template) || (contains(body, n => tag(n) === "ionsearchbar" && [...ancestors(n)].some(p => tag(p) === "ioncard")) &&
+      contains(body, n => tag(n) === "ionlist" && ![...ancestors(n)].some(p => tag(p) === "ioncard")));
     // Some Order Manager queues still render the same native header inline.
     // Validate that structure too, including the leading tri-state bulk checkbox.
     function equivalentHeader(h) {
