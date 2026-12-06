@@ -54,7 +54,7 @@ jobs:
     - name: Install Dependencies
       run: pnpm install
 
-    - name: Test find filter lint rules
+    - name: Test shared UI rules
       if: matrix.app == 'order-manager'
       run: node --test scripts/lint/*.test.mjs
 
@@ -65,12 +65,11 @@ jobs:
       run: cp .env.example .env
       working-directory: apps/${{ matrix.app }}
 
-    - name: Test shared UI rules and check framework changes
+    - name: Check changed framework files
       if: matrix.app == 'order-manager' && github.event_name == 'pull_request'
       env:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
       run: |
-        node --test scripts/lint/*.test.mjs
         node scripts/lint/check-modal-changes.mjs . "$BASE_SHA" common
         node scripts/lint/check-typography.mjs . "$BASE_SHA" common
 
