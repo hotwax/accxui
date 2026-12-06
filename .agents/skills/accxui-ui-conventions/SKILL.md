@@ -30,6 +30,10 @@ Use `fill="outline"` for every Ionic input and textarea. Place the field in padd
 6. **Add a `data-testid`** to interactive elements and to loading / empty / error states in new
    markup (summarised under Test ids; **accxui-test-ids** has the full rules).
 
+### Typography
+
+Use Ionic labels, notes, titles and the component's semantic `color` prop. For a before-and-after balance, put two labeled values in an `ion-item`. The shared [native typography check](../../../docs/ESLINT_RULES.md#native-ionic-typography) rejects new or changed CSS font and text color overrides.
+
 ### Single-select lists
 
 Use an `ion-list` with a single `ion-radio-group` and one `ion-item` containing an `ion-radio` per choice. Include “All” as a radio when it clears the filter. Put the label inside the radio. Keep any draft selection local until Apply. See the shared `ionic-list/single-select-radio` lint rule.

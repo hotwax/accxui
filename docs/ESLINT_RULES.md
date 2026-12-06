@@ -26,6 +26,14 @@ This guide provides an overview of the ESLint rules configured for this project,
 
 ---
 
+### Native Ionic typography
+
+Use Ionic labels for primary text, `ion-note` or a paragraph inside `ion-label` for supporting text, and Ionic's semantic `color` prop for status. Use layout CSS for spacing and positioning.
+
+The shared PR check `ionic-ui/native-typography` rejects new or changed font declarations, foreground colors (including Ionic `--color`), line height, text spacing and text decoration. It checks CSS, SCSS, Vue style blocks, inline styles and statically identifiable Vue style bindings. Existing declarations can be removed. An unrelated layout edit does not require rewriting existing typography.
+
+Run `pnpm lint:typography apps/inventory origin/main` at the framework root to compare an app with a branch. With no arguments, the command checks uncommitted changes to shared components and styles. Add `--staged` to check only the Git index.
+
 ### Modal layout and presentation
 
 The [AccxUI UI conventions skill](../.agents/skills/accxui-ui-conventions/SKILL.md#modals-popovers-alerts) defines the modal frame. Run `pnpm lint:modals 'apps/<app>/src/**/*.vue'` from the framework root to audit an app.

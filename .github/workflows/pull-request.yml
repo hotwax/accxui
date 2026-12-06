@@ -65,6 +65,7 @@ jobs:
       run: |
         node --test scripts/lint/*.test.mjs
         node scripts/lint/check-modal-changes.mjs . "$BASE_SHA" common
+        node scripts/lint/check-typography.mjs . "$BASE_SHA" common
 
     - name: Build
       run: pnpm --filter ${{ matrix.app }} build
