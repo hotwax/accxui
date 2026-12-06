@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { singleSelectList } from "./scripts/lint/single-select-list.js";
 import { modalLayout } from "./scripts/lint/modal-layout.js";
 import js from "@eslint/js";
 import pluginVue from "eslint-plugin-vue";
@@ -380,6 +381,7 @@ const modalLayoutFeedback = {
  */
 export const dbConfig = [
   modalLayoutFeedback,
+  singleSelectList,
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/platforms/**", "**/build/**"]
   },
@@ -444,6 +446,7 @@ export default [
   js.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
   modalLayoutFeedback,
+  singleSelectList,
   {
     plugins: {
       "@typescript-eslint": typescriptEslint,

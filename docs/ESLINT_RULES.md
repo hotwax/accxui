@@ -154,6 +154,12 @@ export default {
 
 ---
 
+### Single-select lists
+
+Use an `ion-list` with one `ion-radio-group`. Put an `ion-radio` with a distinct value inside each `ion-item`, including the “All” option. A picker that asks for confirmation keeps its selection local until Apply. Closing it preserves the previous filter.
+
+`ionic-list/single-select-radio` is an error in the shared and app ESLint configurations and in the reusable pull request check. It detects native and hand-built radios, radio options outside the list structure, checkboxes driven by a scalar equality, and repeated rows that choose or return one value. It does not assign selection semantics to every clickable row. Navigation, action menus and multi-select lists have different behavior. A review must still check intent that is hidden inside an imported function or custom component.
+
 ## Stylistic Rules <a name="stylistic-rules"></a>
 
 ### `@stylistic/quotes`
