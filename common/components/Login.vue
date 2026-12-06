@@ -53,7 +53,7 @@
                 :key="server.oms"
                 button
                 :disabled="isCheckingOms"
-                @click="selectDevServer(server)"
+                @click="connectToDevServer(server)"
               >
                 <ion-label>
                   {{ server.label }}
@@ -455,7 +455,7 @@ const devServers = computed<DevServer[]>(() => {
   return servers;
 });
 
-const selectDevServer = async (server: DevServer) => {
+const connectToDevServer = async (server: DevServer) => {
   if (isCheckingOms.value) return;
 
   instanceUrl.value = server.oms;
