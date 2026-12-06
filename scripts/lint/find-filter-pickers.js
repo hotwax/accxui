@@ -23,15 +23,16 @@ function enabled(node, name) {
 }
 
 function inFilterFields(node, fieldComponent) {
+  let matched = fieldComponent;
   for(let el = node; el.type === "VElement"; el = el.parent) {
     const name = el.name.replaceAll("-", "");
     const classes = attr(el, "class")?.value?.value.split(/\s+/) || [];
     const slot = directive(el, "slot")?.key.argument?.name;
     if(["ionmodal", "ionpopover", "iontoolbar", "ionfooter"].includes(name) || classes.some(c => actionClasses.test(c)) || slot === "actions") {return false;}
-    if(cardFields.has(name) || classes.some(c => fieldClasses.test(c)) || slot === "filters") {return true;}
+    if(cardFields.has(name) || classes.some(c => fieldClasses.test(c)) || slot === "filters") {matched = true;}
   }
 
-  return fieldComponent;
+  return matched;
 }
 
 const pickerRule = {
@@ -49,6 +50,8 @@ const pickerRule = {
     // Ionic allows an overlay and its trigger to be siblings, in either order.
     function target(node, name) {
       const binding = directive(node, "bind", name)?.value?.expression;
+
+      if(binding?.type === "Literal") {return binding.value;}
 
       return binding ? context.sourceCode.getText(binding) : attr(node, name)?.value?.value;
     }

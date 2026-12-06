@@ -41,7 +41,8 @@ test("fields, reset and submit controls, action slots and overlay contents remai
       <IonItem button detail @click="pick"><ion-label>Product<p>{{ selected }}</p></ion-label></IonItem>
       <ion-select /><ion-input @click="trackFocus" /><button type="reset" /><button type="submit" />
       <ion-button :id="calendarId" /><ion-popover :trigger="calendarId"><ion-button @click="apply" /></ion-popover>
-      <ion-modal><ion-button @click="close" /></ion-modal>
+      <ion-modal><div class="filter-grid"><ion-button @click="close" /></div></ion-modal>
+      <ion-button id="dates" /><ion-popover :trigger="'dates'" />
       <template #actions><ion-button @click="exportRows" /></template>
     </SearchFilterCard>
     <ion-toolbar><ion-button @click="createOrder" /></ion-toolbar>

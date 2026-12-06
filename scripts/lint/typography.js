@@ -43,7 +43,7 @@ export function typography(source, file) {
       case "TemplateLiteral": styles(expr.quasis.map(q => q.value.raw).join("var(--value)"), expr.loc.start.line, owner); break;
       case "ArrayExpression": expr.elements.forEach(recurse); break;
       case "ConditionalExpression": recurse(expr.consequent); recurse(expr.alternate); break;
-      case "LogicalExpression": recurse(expr.left); recurse(expr.right); break;
+      case "LogicalExpression": if(expr.operator !== "&&") {recurse(expr.left);} recurse(expr.right); break;
       case "Identifier": recurse(bindings.get(expr.name)); break;
       case "TSAsExpression": case "TSSatisfiesExpression": recurse(expr.expression); break;
       case "CallExpression": if(["computed", "ref", "reactive"].includes(expr.callee.name)) {recurse(expr.arguments[0]);} break;

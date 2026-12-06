@@ -48,13 +48,12 @@ const rule = {
         const arg = fn.params[0]?.name;
 
         return walk(fn.body, expr => {
+          if(assignsChoice(expr)) {return true;}
           if(!returnsChoice(expr)) {return false;}
           const value = expr.arguments[(/^(?:emit|\$emit)$/.test(field(expr.callee))) ? 1 : 0];
 
           return arg && walk(value, n => n.type === "Identifier" && n.name === arg);
-        }) || choice.test(name || "") && !walk(fn.body, n =>
-          n.type === "CallExpression" && (["push", "splice", "add", "delete", "filter", "concat"].includes(field(n.callee)) ||
-          field(n.callee) === "create" && /Controller$/.test(field(n.callee.object) || "")));
+        });
       }
       if(click.type === "Identifier") {return handler(click.name);}
 
@@ -93,7 +92,10 @@ const rule = {
         if(!container && !repeated) {return;}
         if(name === "ioncheckbox" || name === "input" && attr(node, "type") === "checkbox") {
           const checked = bound(node, "checked");
-          if(checked?.type === "BinaryExpression" && ["==", "==="].includes(checked.operator)) {report(node);}
+          if(checked?.type === "BinaryExpression" && ["==", "==="].includes(checked.operator)) {
+            const value = expr => !expr.computed && scalar.test((field(expr) === "value" ? field(expr.object) : field(expr)) || "");
+            if(value(checked.left) || value(checked.right)) {report(node);}
+          }
         }
         const click = directive(node, "on", "click")?.value?.expression;
         const row = ["ionitem", "li", "button", "div", "label"].includes(name) || role(node) === "option";

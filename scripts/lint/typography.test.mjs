@@ -13,6 +13,7 @@ test("reject typography declarations across Vue, CSS and SCSS without flagging l
 <style scoped lang="scss">.row { gap: 1rem; background-color: white; & > span { font-variant-numeric: tabular-nums; } }</style>
 <style>.other { --color: var(--ion-color-secondary); } /* font-size: 14px */</style>`;
   const props = (s, file) => typography(s, file).map(d => d.prop).sort();
+  assert.deepEqual(props(`<template><ion-item :style="selected && { margin: '1rem' }" /></template><script setup>const selected = ref('item-1')</script>`, "Form.vue"), []);
   assert.deepEqual(props(source, "Form.vue"), ["--color", "color", "font-size", "font-variant-numeric", "font-weight"]);
   assert.deepEqual(props('.row {font: inherit; border-color: red; content: "color: red";}', "form.css"), ["font"]);
   assert.deepEqual(props('// color: green\n.row { &:focus { color: $foreground; line-height: 2; } }', "form.scss"), ["color", "line-height"]);
