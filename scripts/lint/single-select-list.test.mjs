@@ -35,7 +35,7 @@ test("accepts grouped Ionic radio rows, multi-selects, drill-down and ordinary a
     "<ion-list><ion-item button @click=\"openPicker()\"/></ion-list>",
     "<ion-list><ion-item button @click=\"dismiss('retry')\"/></ion-list>",
     "<div role=\"listbox\" aria-multiselectable=\"true\"><div role=\"option\"/></div>",
-  ]) {assert.equal(await errors(list, "function selectProfile(u) { router.replace(u.path) } function openDetails(u) { router.push(u.path) } function selectUser(u) { selectedIds.value.push(u.id) }"), 0, list);}
+  ]) {assert.equal(await errors(list, "function selectProfile(u) { router.replace(u.path) } function openDetails(u) { selectedStyle.value = u; loadVariants(u.id) } function selectUser(u) { selectedIds.value.push(u.id) }"), 0, list);}
 });
 
 test("shared and application ESLint configs both enforce the rule as an error", async () => {

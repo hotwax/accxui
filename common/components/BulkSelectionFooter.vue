@@ -111,7 +111,6 @@ async function openBulkActions() {
 }
 
 .bulk-selection-count {
-  font-weight: 500;
   margin-inline-end: auto;
 }
 

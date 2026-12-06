@@ -48,7 +48,7 @@ const rule = {
         const arg = fn.params[0]?.name;
 
         return walk(fn.body, expr => {
-          if(assignsChoice(expr)) {return true;}
+          if(choice.test(name || "") && assignsChoice(expr)) {return true;}
           if(!returnsChoice(expr)) {return false;}
           const value = expr.arguments[(/^(?:emit|\$emit)$/.test(field(expr.callee))) ? 1 : 0];
 
