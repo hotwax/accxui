@@ -874,6 +874,21 @@ import { something } from './utils';
 
 The rules in this section are specific to our project's architecture and naming conventions, designed to maintain consistency and enforce best practices throughout the codebase.
 
+### `find-page/modal-picker-item`
+
+In a find page’s search-and-filter card, a field that opens a selection modal uses an Ionic item. Put the field label and its current value inside the row. Ionic supplies keyboard activation and the detail chevron.
+
+```vue
+<ion-item button detail @click="selectFacility">
+  <ion-label>
+    {{ translate("Facility") }}
+    <p>{{ selectedFacilityName || translate("All facilities") }}</p>
+  </ion-label>
+</ion-item>
+```
+
+The shared rule checks `SearchFilterCard`, `FindFilterCard`, `UniformFilterLayout`, forwarded `#filters` slots, the inline filter grids and dedicated `*FilterItem.vue` and `*FiltersContent.vue` components. Put card actions outside the filter fields or in an actions slot. A separate per-field clear button can use `type="reset"`. Native selects and popover pickers keep their own controls.
+
 ### `no-restricted-imports` (Architectural Restriction)
 - **Configuration**: Applied specifically to `@common` and `api`, `client`.
 - **Description**: Disallows direct import of `api` or `client` from the `@common` directory within `.vue` files.

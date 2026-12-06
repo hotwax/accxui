@@ -53,6 +53,13 @@ jobs:
     - name: Install Dependencies
       run: pnpm install
 
+    - name: Test find filter lint rules
+      if: matrix.app == 'order-manager'
+      run: node --test scripts/lint/*.test.mjs
+
+    - name: Check find filter pickers
+      run: pnpm exec eslint --config scripts/lint/find-filter-pickers.js "apps/${{ matrix.app }}/src/**/*.vue"
+
     - name: Generate .env file
       run: cp .env.example .env
       working-directory: apps/${{ matrix.app }}
