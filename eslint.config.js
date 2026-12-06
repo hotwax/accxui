@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { modalLayout } from "./scripts/lint/modal-layout.js";
 import js from "@eslint/js";
 import pluginVue from "eslint-plugin-vue";
 import vueParser from "vue-eslint-parser";
@@ -366,12 +367,19 @@ function dataAccessBlocks(folder = { vue: [], composables: [], store: [] }) {
   ];
 }
 
+const modalLayoutFeedback = {
+  files: ["**/src/**/*.vue", "common/components/**/*.vue"],
+  plugins: modalLayout.plugins,
+  rules: { "modal/layout": "warn" },
+};
+
 /**
  * The rules an app lints with and gates its build on (`eslint src && vite build`), with just the
  * parsers they need — `import { dbConfig } from "../../eslint.config.js"`: the local-database
  * (IndexedDB) rules, plus no API calls in .vue files. The full default export below includes them too.
  */
 export const dbConfig = [
+  modalLayoutFeedback,
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/platforms/**", "**/build/**"]
   },
@@ -435,6 +443,7 @@ export default [
   },
   js.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
+  modalLayoutFeedback,
   {
     plugins: {
       "@typescript-eslint": typescriptEslint,

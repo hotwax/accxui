@@ -26,6 +26,16 @@ This guide provides an overview of the ESLint rules configured for this project,
 
 ---
 
+### Modal layout and presentation
+
+The [AccxUI UI conventions skill](../.agents/skills/accxui-ui-conventions/SKILL.md#modals-popovers-alerts) defines the modal frame. Run `pnpm lint:modals 'apps/<app>/src/**/*.vue'` from the framework root to audit an app.
+
+- `modal/layout` checks controller modal components and inline Ionic dialogs for a header, a titled toolbar, an accessible icon-only Close button at the start, and scrollable content. Save, Apply and Confirm actions belong in a fixed bottom-end FAB. Native date pickers supply their own controls. The rule recognizes submit buttons and common action labels or handler names.
+- `modal/ownership` reports inline dialogs without a picker trigger or a matching Ionic datetime button. These are warnings in the full audit. Reviewing the caller establishes whether it should own the dialog.
+- The shared app PR workflow rejects layout errors in changed Vue templates and fails if a template adds to its count of inline ownership warnings. Both app ESLint presets surface layout warnings during development. Apps that build with zero warnings enforce layout on their entire source tree.
+
+---
+
 ### `vue/multi-word-component-names`
 - **Configuration**: `"off"`
 - **Description**: Requires component names to be always multi-word.
