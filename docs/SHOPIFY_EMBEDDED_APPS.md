@@ -487,3 +487,9 @@ async fetchFacilityPreference() {
 - [Shopify App Bridge Documentation](https://shopify.dev/docs/api/app-bridge)
 - [Ionic Documentation](https://ionicframework.com/docs)
 - [Vue 3 Documentation](https://vuejs.org/guide/introduction.html)
+
+Apps can supply `resolveShopifyShopConfig(shop)` to `initialiseConfig` when their
+Shopify installation owns its connection settings. Return the public App Bridge
+client ID as `apiKey` and the OMS origin as `maarg`. Returning `undefined`
+uses the existing build configuration for that shop. A rejected lookup stops
+sign-in before the session token is requested.
