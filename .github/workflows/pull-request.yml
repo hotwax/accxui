@@ -31,6 +31,7 @@ jobs:
       with:
         repository: hotwax/accxui
         path: .
+        fetch-depth: 0
 
     - name: Checkout ${{ matrix.app }} in apps/
       uses: actions/checkout@v4
@@ -56,6 +57,14 @@ jobs:
     - name: Generate .env file
       run: cp .env.example .env
       working-directory: apps/${{ matrix.app }}
+
+    - name: Test modal rules and check shared component changes
+      if: matrix.app == 'order-manager' && github.event_name == 'pull_request'
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        node --test scripts/lint/modal-layout.test.mjs
+        node scripts/lint/check-modal-changes.mjs . "$BASE_SHA" common/components
 
     - name: Build
       run: pnpm --filter ${{ matrix.app }} build

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test:unit": "vitest",
     "lint": "eslint .",
+    "lint:modals": "eslint --config scripts/lint/modal-layout.js",
     "update:apps": "./scripts/update-apps.sh",
     "release": "./scripts/cut-release.sh",
     "deploy:app": "./scripts/deploy.sh"
