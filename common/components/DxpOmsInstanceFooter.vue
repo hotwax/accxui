@@ -25,10 +25,10 @@
         >
           <ion-label slot="label">
             <p class="overline">
-              {{ displayInstanceLabel }}<ion-note
+              <span>{{ displayInstanceLabel }}</span><ion-note
                 v-if="displayTimeZone"
                 :color="isTimeZoneMismatched ? 'danger' : ''"
-              ><template v-if="displayInstanceLabel"> · </template>{{ displayTimeZone }}<template v-if="displayZoneTime"> · {{ displayZoneTime }}</template></ion-note>
+              >{{ displayTimeZone }} <time v-if="displayZoneTime">{{ displayZoneTime }}</time></ion-note>
             </p>
             <template v-if="selectLabel">{{ selectLabel }}</template>
           </ion-label>
@@ -43,10 +43,10 @@
 
         <ion-label v-else class="ion-text-wrap">
           <p class="overline">
-            {{ displayInstanceLabel }}<ion-note
+            <span>{{ displayInstanceLabel }}</span><ion-note
               v-if="displayTimeZone"
               :color="isTimeZoneMismatched ? 'danger' : ''"
-            ><template v-if="displayInstanceLabel"> · </template>{{ displayTimeZone }}<template v-if="displayZoneTime"> · {{ displayZoneTime }}</template></ion-note>
+            >{{ displayTimeZone }} <time v-if="displayZoneTime">{{ displayZoneTime }}</time></ion-note>
           </p>
           {{ currentStoreLabel }}
         </ion-label>
@@ -169,3 +169,8 @@ onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer);
 });
 </script>
+
+<style scoped>
+.overline > ion-note { display: block; }
+.overline time { margin-inline-start: var(--spacer-xs); }
+</style>

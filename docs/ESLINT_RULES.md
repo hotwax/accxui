@@ -26,6 +26,24 @@ This guide provides an overview of the ESLint rules configured for this project,
 
 ---
 
+### Native Ionic typography
+
+Use Ionic labels for primary text, `ion-note` or a paragraph inside `ion-label` for supporting text, and Ionic's semantic `color` prop for status. Use layout CSS for spacing and positioning.
+
+The shared PR check `ionic-ui/native-typography` rejects new or changed font declarations, foreground colors (including Ionic `--color`), line height, text spacing and text decoration. It checks CSS, SCSS, Vue style blocks, inline styles and statically identifiable Vue style bindings. Existing declarations can be removed. An unrelated layout edit does not require rewriting existing typography.
+
+Run `pnpm lint:typography apps/inventory origin/main` at the framework root to compare an app with a branch. With no arguments, the command checks uncommitted changes to shared components and styles. Add `--staged` to check only the Git index.
+
+### Modal layout and presentation
+
+The [AccxUI UI conventions skill](../.agents/skills/accxui-ui-conventions/SKILL.md#modals-popovers-alerts) defines the modal frame. Run `pnpm lint:modals 'apps/<app>/src/**/*.vue'` from the framework root to audit an app.
+
+- `modal/layout` checks controller modal components and inline Ionic dialogs for a header, a titled toolbar, an accessible icon-only Close button at the start, and scrollable content. Save, Apply and Confirm actions belong in a fixed bottom-end FAB. Native date pickers supply their own controls. The rule recognizes submit buttons and common action labels or handler names.
+- `modal/ownership` reports inline dialogs without a picker trigger or a matching Ionic datetime button. These are warnings in the full audit. Reviewing the caller establishes whether it should own the dialog.
+- The shared app PR workflow rejects layout errors in changed Vue templates and fails if a template adds to its count of inline ownership warnings. Both app ESLint presets surface layout warnings during development. Apps that build with zero warnings enforce layout on their entire source tree.
+
+---
+
 ### `vue/multi-word-component-names`
 - **Configuration**: `"off"`
 - **Description**: Requires component names to be always multi-word.
@@ -143,6 +161,12 @@ export default {
 ```
 
 ---
+
+### Single-select lists
+
+Use an `ion-list` with one `ion-radio-group`. Put an `ion-radio` with a distinct value inside each `ion-item`, including the “All” option. A picker that asks for confirmation keeps its selection local until Apply. Closing it preserves the previous filter.
+
+`ionic-list/single-select-radio` is an error in the shared and app ESLint configurations and in the reusable pull request check. It detects native and hand-built radios, radio options outside the list structure, checkboxes driven by a scalar equality, and repeated rows that choose or return one value. It does not assign selection semantics to every clickable row. Navigation, action menus and multi-select lists have different behavior. A review must still check intent that is hidden inside an imported function or custom component.
 
 ## Stylistic Rules <a name="stylistic-rules"></a>
 
@@ -985,3 +1009,19 @@ const label = translate("Missing Key"); // "Missing Key" is not in en.json
 const label = translate("Login"); // "Login" exists in en.json
 </script>
 ```
+
+## Find results and displayed values
+
+A sortable find list uses the Order Manager results header. Show the loaded count or the loaded and total counts when both are known. The current sort label opens a radio popover. If the page supports bulk actions, Select enters selection mode, the leading checkbox selects loaded rows and shows partial selection, and Done leaves selection mode. Use the footer for actions on the selection. Pages without a bulk action can omit Select.
+
+Use `FindResultsHeader`, `ResultSortPopover`, `BulkSelectionFooter` and `useFindSelection` from `@common`. The reference Order Manager native header is also supported. The rule catches hand-built sort controls, select-all and mode buttons on find pages. Test paging, permissions, keyboard interaction and exported records in the browser.
+
+`accxui-ui/no-dot-separator` flags decorative separators in Vue templates, display strings, joins and translated locale values. Use labeled columns for comparable quantities and secondary text for identifiers. There is no autofix because the right representation depends on what the values mean.
+
+App PRs using the shared workflow check changed source files. For a full audit, run `pnpm lint:results "apps/<app>/src/**/*.{vue,ts,js,json}"` from the workspace. Apps can include the exported `resultsUi` config in their own ESLint config to enforce it on their whole source tree.
+
+## Outlined form fields
+
+`ionic-form/outlined-input` requires `fill="outline"` on every Vue `ion-input` and `ion-textarea`, including their PascalCase equivalents. A bound literal such as `:fill="'outline'"` also works. When forwarding props, put the explicit fill after the binding. Give outlined fields room for their labels outside the clipping area of an `ion-item`. Search bars, selectors, and file pickers use their own controls.
+
+The shared PR workflow checks changed Vue files. Apps can add the exported `inputOutline` to their ESLint config to check the whole app. Run `pnpm exec eslint --config scripts/lint/input-outline.js "apps/<app>/src/**/*.vue"` from AccxUI for a standalone audit.
