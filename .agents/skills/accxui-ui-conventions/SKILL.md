@@ -10,6 +10,8 @@ and the same page, modal and Settings structures. Match them; a screen that inve
 reads as a different product. Translation of every string is **accxui-common-helpers**; the
 data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-access**.
 
+Use `fill="outline"` for every Ionic input and textarea. Place the field in padded content so the outline and label remain visible. The shared `ionic-form/outlined-input` rule checks this on Vue templates.
+
 ## Rules
 
 1. **Ionic components and utilities first.** `ion-*` components, Ionic CSS utilities

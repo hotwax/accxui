@@ -996,3 +996,9 @@ Use `FindResultsHeader`, `ResultSortPopover`, `BulkSelectionFooter` and `useFind
 `accxui-ui/no-dot-separator` flags decorative separators in Vue templates, display strings, joins and translated locale values. Use labeled columns for comparable quantities and secondary text for identifiers. There is no autofix because the right representation depends on what the values mean.
 
 App PRs using the shared workflow check changed source files. For a full audit, run `pnpm lint:results "apps/<app>/src/**/*.{vue,ts,js,json}"` from the workspace. Apps can include the exported `resultsUi` config in their own ESLint config to enforce it on their whole source tree.
+
+## Outlined form fields
+
+`ionic-form/outlined-input` requires `fill="outline"` on every Vue `ion-input` and `ion-textarea`, including their PascalCase equivalents. A bound literal such as `:fill="'outline'"` also works. When forwarding props, put the explicit fill after the binding. Give outlined fields room for their labels outside the clipping area of an `ion-item`. Search bars, selectors, and file pickers use their own controls.
+
+The shared PR workflow checks changed Vue files. Apps can add the exported `inputOutline` to their ESLint config to check the whole app. Run `pnpm exec eslint --config scripts/lint/input-outline.js "apps/<app>/src/**/*.vue"` from AccxUI for a standalone audit.

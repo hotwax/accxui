@@ -29,9 +29,9 @@
           </section>
 
           <section v-else-if="showOmsInput">
-            <ion-item lines="full">
-              <ion-input :label="translate('OMS')" label-placement="fixed" name="instanceUrl" v-model="instanceUrl" id="instanceUrl" type="text" required />
-            </ion-item>
+            <div class="ion-padding-horizontal">
+              <ion-input :label="translate('OMS')" fill="outline" label-placement="floating" name="instanceUrl" v-model="instanceUrl" id="instanceUrl" type="text" required />
+            </div>
 
             <div class="ion-padding">
               <!-- @keyup.enter.stop to stop the form from submitting on enter press as keyup.enter is already bound
@@ -76,12 +76,10 @@
               </ion-chip>
             </div>
 
-            <ion-item lines="full">
-              <ion-input :label="translate('Username')" label-placement="fixed" name="username" v-model="username" id="username"  type="text" required />
-            </ion-item>
-            <ion-item lines="none">
-              <ion-input :label="translate('Password')" label-placement="fixed" name="password" v-model="password" id="password" type="password" required />
-            </ion-item>
+            <div class="ion-padding-horizontal">
+              <ion-input class="ion-margin-bottom" :label="translate('Username')" fill="outline" label-placement="floating" name="username" v-model="username" id="username" type="text" required />
+              <ion-input :label="translate('Password')" fill="outline" label-placement="floating" name="password" v-model="password" id="password" type="password" required />
+            </div>
 
             <div class="ion-padding">
               <ion-button color="primary" expand="block" @click="isLoggingIn ? '' : login()">

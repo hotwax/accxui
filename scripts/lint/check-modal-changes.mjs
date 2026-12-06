@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ESLint } from "eslint";
+import { inputOutline } from "./input-outline.js";
 import { resultsUi } from "./results-ui.js";
 import config from "./modal-layout.js";
 import { singleSelectList } from "./single-select-list.js";
@@ -13,7 +14,7 @@ const ancestor = git("merge-base", base, "HEAD").trim();
 const diff = git("diff", "--name-status", "-z", "--find-renames", "--diff-filter=AMR", ancestor, "HEAD", "--", ...["vue","ts","js"].map(ext => `:(glob)${source}/**/*.${ext}`), `:(glob)${source}/**/locales/**/*.json`);
 const entries = diff.split("\0");
 entries.pop();
-const lint = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: [...config, singleSelectList, ...resultsUi] });
+const lint = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: [...config, singleSelectList, ...resultsUi, inputOutline] });
 const formatter = await lint.loadFormatter("stylish");
 const isInline = message => message.ruleId === "modal/ownership";
 
