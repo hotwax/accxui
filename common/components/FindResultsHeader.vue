@@ -41,4 +41,7 @@ const emit = defineEmits<{
   gap: var(--spacer-xs);
   flex-wrap: wrap;
 }
+.find-results-header > ion-checkbox {
+  margin-inline-end: var(--spacer-xs);
+}
 </style>
