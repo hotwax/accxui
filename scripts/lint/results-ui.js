@@ -10,7 +10,7 @@ const ancestors = function* (n) { for(let p = n.parent; p?.type === "VElement"; 
 const sortControl = new Set(["ionselect", "select", "ionbutton", "button", "ionradiogroup", "ionsegment", "ionicon"]);
 const sortPickers = new Set(["resultsortpopover", "ordersortpopover"]);
 const field = /sort|orderBy/i;
-const isFind = /(?:find-?results-?header|search-?filter-?card|find-?filter-?card|uniform-?filter-?layout|workflow-?order-?filter-?card|class=["'][^"']*find-results|data-testid=["']inventory-list-header)/i;
+const isFind = /(?:find-?results-?header|search-?filter-?card|find-?filter-?card|uniform-?filter-?layout|workflow-?order-?filter-?card|class=["'][^"']*find-(?:results|filters)|data-testid=["']inventory-list-header)/i;
 
 const headerRule = {
   meta: { type: "problem", schema: [], messages: {
@@ -22,7 +22,8 @@ const headerRule = {
   create(context) {
     const source = context.sourceCode;
     if(/\/(?:common|src)\/components\/(?:common\/)?FindResultsHeader\.vue$/.test(context.filename)) {return {};}
-    const page = isFind.test(source.text);
+    const template = source.ast.templateBody ? source.getText(source.ast.templateBody) : "";
+    const page = isFind.test(template) || (/<ion-?searchbar\b/i.test(template) && /<ion-?list\b/i.test(template));
     // Some Order Manager queues still render the same native header inline.
     // Validate that structure too, including the leading tri-state bulk checkbox.
     function equivalentHeader(h) {
