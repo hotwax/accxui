@@ -54,7 +54,7 @@ jobs:
       run: cp .env.example .env
       working-directory: apps/${{ inputs.appDir }}
 
-    - name: Check modal layouts and single-select lists in changed app templates
+    - name: Check UI conventions in changed app files
       if: github.event_name == 'pull_request'
       env:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}

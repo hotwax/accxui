@@ -1,5 +1,7 @@
 import fs from "fs";
 import path from "path";
+export { resultsUi } from "./scripts/lint/results-ui.js";
+import { resultsUi } from "./scripts/lint/results-ui.js";
 import { singleSelectList } from "./scripts/lint/single-select-list.js";
 import { modalLayout } from "./scripts/lint/modal-layout.js";
 import js from "@eslint/js";
@@ -379,9 +381,17 @@ const modalLayoutFeedback = {
  * parsers they need — `import { dbConfig } from "../../eslint.config.js"`: the local-database
  * (IndexedDB) rules, plus no API calls in .vue files. The full default export below includes them too.
  */
+// Framework-root lint covers the workspace. App builds opt in to a complete
+// source audit; the reusable app PR workflow always checks changed app files.
+const workspaceResultsUi = resultsUi.map(config => ({
+  ...config,
+  files: config.files.flatMap(pattern => [`apps/*/${pattern}`, `common/${pattern.replace("**/{src,common}/", "**/")}`]),
+}));
+
 export const dbConfig = [
   modalLayoutFeedback,
   singleSelectList,
+  ...workspaceResultsUi,
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/platforms/**", "**/build/**"]
   },
@@ -447,6 +457,7 @@ export default [
   ...pluginVue.configs["flat/recommended"],
   modalLayoutFeedback,
   singleSelectList,
+  ...workspaceResultsUi,
   {
     plugins: {
       "@typescript-eslint": typescriptEslint,

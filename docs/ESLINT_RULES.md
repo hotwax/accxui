@@ -986,3 +986,13 @@ const label = translate("Missing Key"); // "Missing Key" is not in en.json
 const label = translate("Login"); // "Login" exists in en.json
 </script>
 ```
+
+## Find results and displayed values
+
+A sortable find list uses the Order Manager results header. Show the loaded count or the loaded and total counts when both are known. The current sort label opens a radio popover. If the page supports bulk actions, Select enters selection mode, the leading checkbox selects loaded rows and shows partial selection, and Done leaves selection mode. Use the footer for actions on the selection. Pages without a bulk action can omit Select.
+
+Use `FindResultsHeader`, `ResultSortPopover`, `BulkSelectionFooter` and `useFindSelection` from `@common`. The reference Order Manager native header is also supported. The rule catches hand-built sort controls, select-all and mode buttons on find pages. Test paging, permissions, keyboard interaction and exported records in the browser.
+
+`accxui-ui/no-dot-separator` flags decorative separators in Vue templates, display strings, joins and translated locale values. Use labeled columns for comparable quantities and secondary text for identifiers. There is no autofix because the right representation depends on what the values mean.
+
+App PRs using the shared workflow check changed source files. For a full audit, run `pnpm lint:results "apps/<app>/src/**/*.{vue,ts,js,json}"` from the workspace. Apps can include the exported `resultsUi` config in their own ESLint config to enforce it on their whole source tree.

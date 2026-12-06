@@ -87,6 +87,10 @@ Use an `ion-list` with a single `ion-radio-group` and one `ion-item` containing 
   (first and last child), children marked `.tablet` from 700 px, all from 991 px. Set `--columns-desktop`
   on the element when the row has a different number of columns.
 
+### Find results
+
+Use the shared `FindResultsHeader` with a count and `ResultSortPopover`. Enable selection for a real bulk action. Follow Order Manager's loaded-row select-all checkbox, Select/Done control and `BulkSelectionFooter`. Present comparable quantities in labeled columns and secondary identifiers on separate lines. See the [shared ESLint checks](../../../docs/ESLINT_RULES.md).
+
 ## The app shell and menu
 
 ```vue

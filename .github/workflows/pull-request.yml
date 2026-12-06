@@ -58,13 +58,13 @@ jobs:
       run: cp .env.example .env
       working-directory: apps/${{ matrix.app }}
 
-    - name: Test modal rules and check shared component changes
+    - name: Test shared UI rules and check framework changes
       if: matrix.app == 'order-manager' && github.event_name == 'pull_request'
       env:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
       run: |
         node --test scripts/lint/*.test.mjs
-        node scripts/lint/check-modal-changes.mjs . "$BASE_SHA" common/components
+        node scripts/lint/check-modal-changes.mjs . "$BASE_SHA" common
 
     - name: Build
       run: pnpm --filter ${{ matrix.app }} build
