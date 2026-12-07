@@ -171,6 +171,9 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* Without a picker the timezone gets its own line. Ionic offsets a stacked select label by half its
+   height, so a second line there would overlap the selected store: keep it on the instance's line. */
 .overline > ion-note { display: block; }
+ion-select .overline > ion-note { display: inline; margin-inline-start: var(--spacer-xs); }
 .overline time { margin-inline-start: var(--spacer-xs); }
 </style>
