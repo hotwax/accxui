@@ -32,6 +32,8 @@ Use Ionic labels for primary text, `ion-note` or a paragraph inside `ion-label` 
 
 The shared PR check `ionic-ui/native-typography` rejects new or changed font declarations, foreground colors (including Ionic `--color`), line height, text spacing and text decoration. It checks CSS, SCSS, Vue style blocks, inline styles and statically identifiable Vue style bindings. Existing declarations can be removed. An unrelated layout edit does not require rewriting existing typography.
 
+The same check flags visible `<text>` inside a Vue SVG with a literal or bound `viewBox` and a potentially resizable viewport. Keep axis and legend text in HTML or in an outer SVG without a viewBox. The plot geometry can still scale. An SVG with fixed numeric or pixel width and height and no inline style is allowed, as are SVG titles and descriptions. The check does not resolve external stylesheets, JavaScript-created SVGs or runtime transforms. Check rendered text at desktop and phone widths for those cases.
+
 Run `pnpm lint:typography apps/inventory origin/main` at the framework root to compare an app with a branch. With no arguments, the command checks uncommitted changes to shared components and styles. Add `--staged` to check only the Git index.
 
 ### Modal layout and presentation

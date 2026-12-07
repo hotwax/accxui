@@ -21,7 +21,10 @@ for(let i = 0; i < entries.length;) {
   const before = status === "A" ? [] : typography(git("show", `${base}:${oldPath}`), oldPath);
   const current = staged ? git("show", `:${file}`) : readFileSync(path.join(cwd, file), "utf8");
   for(const { prop, line } of newTypography(before, typography(current, file))) {
-    console.error(`${file}:${line}  ionic-ui/native-typography  Remove the "${prop}" override. Use Ionic labels, notes or a component's color prop.`);
+    const message = prop === "SVG text"
+      ? "Chart labels scale inside a responsive SVG viewBox. Put the text in HTML or in an unscaled SVG layer."
+      : `Remove the "${prop}" override. Use Ionic labels, notes or a component's color prop.`;
+    console.error(`${file}:${line}  ionic-ui/native-typography  ${message}`);
     process.exitCode = 1;
   }
 }

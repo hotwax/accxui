@@ -4,6 +4,26 @@ import ts from "@typescript-eslint/parser";
 
 const typeProperty = /^(?:font(?:-.*)?|color|line-height|letter-spacing|word-spacing|text-(?:transform|shadow|decoration(?:-.*)?)|(?:-webkit-)?text-(?:fill|stroke)-color|--(?:color(?:-(?:checked|focused|activated|hover|selected))?|placeholder-color|ion-(?:text-color(?:-rgb)?|font-family)))$/i;
 
+// A viewBox maps user units (including glyphs) to viewport pixels. An outer SVG
+// can scale the contents of a nested SVG even when the inner one has fixed dimensions.
+const fixedPixels = /^\d+(?:\.\d+)?(?:px)?$/i;
+function hasScalingViewport(label) {
+  for(let el = label.parent; el; el = el.parent) {
+    if(el.type !== "VElement" || el.name !== "svg") {continue;}
+    const attrs = el.startTag.attributes;
+    const attribute = name => attrs.find(a => (a.directive
+      ? a.key.name.name === "bind" && a.key.argument?.name?.toLowerCase()
+      : a.key.name.toLowerCase()) === name);
+    if(!attribute("viewbox")) {continue;}
+    const fixed = ["width", "height"].every(name => {
+      const a = attribute(name);
+      return a && !a.directive && fixedPixels.test(a.value?.value?.trim());
+    });
+    // Bound or inline styles may override presentation attributes.
+    if(!fixed || attribute("style")) {return true;}
+  }
+}
+
 export function typography(source, file) {
   const found = [];
   function declaration(key, value, line, scope) {
@@ -58,6 +78,10 @@ export function typography(source, file) {
   }
   if(ast.templateBody) {
     vue.AST.traverseNodes(ast.templateBody, { enterNode(node) {
+      if(node.type === "VElement" && node.name === "text" && hasScalingViewport(node)) {
+        found.push({ prop: "SVG text", line: node.loc.start.line,
+          key: JSON.stringify(["svg-label", source.slice(...node.range)]) });
+      }
       if(node.type !== "VAttribute") {return;}
       const owner = node.parent.parent.name;
       if(!node.directive && node.key.name === "style" && node.value) {styles(node.value.value, node.value.loc.start.line, owner);}

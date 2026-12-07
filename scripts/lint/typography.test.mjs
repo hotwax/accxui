@@ -19,6 +19,16 @@ test("reject typography declarations across Vue, CSS and SCSS without flagging l
   assert.deepEqual(props('// color: green\n.row { &:focus { color: $foreground; line-height: 2; } }', "form.scss"), ["color", "line-height"]);
 });
 
+test("flags SVG labels in scalable viewports and leaves fixed artwork and unscaled labels alone", () => {
+  const check = markup => typography(`<template>${markup}</template>`, "Chart.vue").map(d => d.prop);
+  assert.deepEqual(check('<svg :viewBox="bounds"><g><text y="10"><tspan>{{ value }}</tspan></text></g></svg>'), ["SVG text"]);
+  assert.deepEqual(check('<svg viewBox="0 0 100 50" width="100%" height="50"><svg width="16" height="16"><text>A</text></svg></svg>'), ["SVG text"]);
+  assert.deepEqual(check('<svg viewBox="0 0 100 50" :width="width" height="50"><text>A</text></svg>'), ["SVG text"]);
+  assert.deepEqual(check('<svg viewBox="0 0 16 16" width="16" height="16" style="width:100%"><text>A</text></svg>'), ["SVG text"]);
+  assert.deepEqual(check('<svg width="16" height="16px" viewBox="0 0 16 16"><text>A</text></svg>'), []);
+  assert.deepEqual(check('<svg><svg viewBox="0 0 100 100"><title>Stock</title><path d="M0 0" /></svg><text x="50%">50%</text></svg>'), []);
+});
+
 test("only new or modified declarations fail, even when equivalent overrides exist elsewhere", () => {
   const check = (old, next) => newTypography(typography(old, "test.css"), typography(next, "test.css")).map(d => d.prop);
   assert.deepEqual(check(".old{color:red}", ".old { color:red; padding:1rem }"), []);
