@@ -112,10 +112,10 @@ Use the shared `FindResultsHeader` with a count and `ResultSortPopover`. Enable 
   <ion-content>
     <ion-list>
       <ion-menu-toggle :auto-hide="false">
-        <ion-item v-if="hasPermission(Actions.APP_AUDITS_VIEW)" button router-link="/audits" router-direction="root" :class="{ selected: selectedPage.startsWith('/audits') }">
+        <MenuRouteItem v-if="hasPermission(Actions.APP_AUDITS_VIEW)" to="/audits" :class="{ selected: selectedPage.startsWith('/audits') }">
           <ion-icon slot="start" :icon="clipboardOutline" />
           <ion-label>{{ translate("Audits") }}</ion-label>
-        </ion-item>
+        </MenuRouteItem>
       </ion-menu-toggle>
       <ion-item-divider color="light"><ion-label>{{ translate("Setup") }}</ion-label></ion-item-divider>
       <!-- … -->
@@ -124,6 +124,8 @@ Use the shared `FindResultsHeader` with a count and `ResultSortPopover`. Enable 
   <DxpOmsInstanceFooter v-if="isAuthenticated" />
 </ion-menu>
 ```
+
+Use `MenuRouteItem` from `@common` for sidebar routes. Reselecting the exact page preserves its filters and scroll position. A highlighted parent still links to its list from a detail page. Keep the surrounding Ionic menu toggle so tapping the current page closes the mobile drawer.
 
 BOPIS uses bottom tabs instead (`views/Tabs.vue`); follow the app you're in.
 

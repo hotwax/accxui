@@ -1033,3 +1033,9 @@ Run `pnpm exec eslint --config scripts/lint/ionic-items.js "apps/<app>/src/**/*.
 `ionic-form/outlined-input` requires `fill="outline"` on every Vue `ion-input` and `ion-textarea`, including their PascalCase equivalents. A bound literal such as `:fill="'outline'"` also works. When forwarding props, put the explicit fill after the binding. Give outlined fields room for their labels outside the clipping area of an `ion-item`. Search bars, selectors, and file pickers use their own controls.
 
 The shared PR workflow checks changed Vue files. Apps can add the exported `inputOutline` to their ESLint config to check the whole app. Run `pnpm exec eslint --config scripts/lint/input-outline.js "apps/<app>/src/**/*.vue"` from AccxUI for a standalone audit.
+
+## Sidebar navigation
+
+Use `<MenuRouteItem :to="page.url">` from `@common` inside the Ionic menu. Vue Router compares the matched route and its parameters. Reselecting the exact page leaves the query, fragment, browser history and scroll position intact. A detail page still links to its parent list. The enclosing `ion-menu-toggle` closes the drawer in either case.
+
+`ionic-menu/preserve-active-route` flags direct router links, inline router pushes or replacements, and identifiable internal hrefs in an Ionic menu or menu toggle. External links and action buttons remain available. The workspace lint and reusable app PR check include this rule. Add the exported `menuNavigation` config to an app’s ESLint config to enforce it on the entire app.

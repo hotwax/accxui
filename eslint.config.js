@@ -3,7 +3,8 @@ import path from "path";
 export { resultsUi } from "./scripts/lint/results-ui.js";
 import { resultsUi } from "./scripts/lint/results-ui.js";
 import { inputOutline } from "./scripts/lint/input-outline.js";
-export { inputOutline };
+import { menuNavigation } from "./scripts/lint/menu-navigation.js";
+export { inputOutline, menuNavigation };
 import { singleSelectList } from "./scripts/lint/single-select-list.js";
 import { modalLayout } from "./scripts/lint/modal-layout.js";
 import js from "@eslint/js";
@@ -386,7 +387,7 @@ const modalLayoutFeedback = {
  */
 // Framework-root lint covers the workspace. App builds opt in to a complete
 // source audit; the reusable app PR workflow always checks changed app files.
-const workspaceUi = [...resultsUi, inputOutline].map(config => ({
+const workspaceUi = [...resultsUi, inputOutline, menuNavigation].map(config => ({
   ...config,
   files: config.files.flatMap(pattern => [`apps/*/${pattern}`, `common/${pattern.replace("**/{src,common}/", "**/")}`]),
 }));
