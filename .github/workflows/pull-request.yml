@@ -58,8 +58,8 @@ jobs:
       if: matrix.app == 'order-manager'
       run: node --test scripts/lint/*.test.mjs
 
-    - name: Check find filter pickers
-      run: pnpm exec eslint --config scripts/lint/find-filter-pickers.js "apps/${{ matrix.app }}/src/**/*.vue"
+    - name: Check Ionic label buttons and find filter pickers
+      run: pnpm exec eslint --config scripts/lint/ionic-items.js "apps/${{ matrix.app }}/src/**/*.vue" "common/**/*.vue"
 
     - name: Generate .env file
       run: cp .env.example .env

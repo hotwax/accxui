@@ -50,8 +50,8 @@ jobs:
     - name: Install Dependencies
       run: pnpm install
 
-    - name: Check find filter pickers
-      run: pnpm exec eslint --config scripts/lint/find-filter-pickers.js "apps/${{ inputs.appDir }}/src/**/*.vue"
+    - name: Check Ionic label buttons and find filter pickers
+      run: pnpm exec eslint --config scripts/lint/ionic-items.js "apps/${{ inputs.appDir }}/src/**/*.vue"
 
     - name: Generate .env file
       run: cp .env.example .env

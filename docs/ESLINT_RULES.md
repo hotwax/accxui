@@ -1022,6 +1022,12 @@ Use `FindResultsHeader`, `ResultSortPopover`, `BulkSelectionFooter` and `useFind
 
 App PRs using the shared workflow check changed source files. For a full audit, run `pnpm lint:results "apps/<app>/src/**/*.{vue,ts,js,json}"` from the workspace. Apps can include the exported `resultsUi` config in their own ESLint config to enforce it on their whole source tree.
 
+## Clickable Ionic labels
+
+Use `<ion-item button>` for an interactive list row containing `ion-label`. Use `<ion-card button>` when the whole card is one action. Preserve the row grid and keep any independently interactive checkbox outside the button. A Vue template restriction rejects a native `<button>` containing `ion-label` or `IonLabel` at any depth. Plain buttons with text or icons are unaffected.
+
+Run `pnpm exec eslint --config scripts/lint/ionic-items.js "apps/<app>/src/**/*.vue"` from AccxUI. The workspace config, shared app config and shared PR workflow all include this check.
+
 ## Outlined form fields
 
 `ionic-form/outlined-input` requires `fill="outline"` on every Vue `ion-input` and `ion-textarea`, including their PascalCase equivalents. A bound literal such as `:fill="'outline'"` also works. When forwarding props, put the explicit fill after the binding. Give outlined fields room for their labels outside the clipping area of an `ion-item`. Search bars, selectors, and file pickers use their own controls.

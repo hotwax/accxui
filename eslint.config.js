@@ -15,7 +15,7 @@ import stylistic from "@stylistic/eslint-plugin";
 import typescriptEslint from "@typescript-eslint/eslint-plugin";
 import typescriptParser from "@typescript-eslint/parser";
 import globals from "globals";
-import findFilterPickers from "./scripts/lint/find-filter-pickers.js";
+import ionicItems from "./scripts/lint/ionic-items.js";
 
 /**
  * Data access and layers. App code (outside `src/workers/**` and `src/db/**`) reads the app database
@@ -418,7 +418,7 @@ export const dbConfig = [
   // In .vue files the API ban is `no-restricted-imports` alone, so an app still moving its calls out of
   // a page can switch that rule off for the page without losing the data-access rules.
   ...dataAccessBlocks(),
-  ...findFilterPickers,
+  ...ionicItems,
 ];
 
 const localesCache = new Map();
@@ -457,7 +457,7 @@ export default [
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/platforms/**", "**/build/**", ".git/"]
   },
-  ...findFilterPickers,
+  ...ionicItems,
   js.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
   modalLayoutFeedback,
