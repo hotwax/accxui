@@ -1301,6 +1301,64 @@ importers:
         specifier: 'catalog:'
         version: 1.2.0(@vite-pwa/assets-generator@1.0.2)(vite@8.2.1(@types/node@24.13.3)(jiti@2.6.1)(terser@5.48.0))(workbox-build@6.6.0(@types/babel__core@7.20.5))(workbox-window@7.4.0)
 
+  apps/launchpad:
+    dependencies:
+      '@ionic/core':
+        specifier: 'catalog:'
+        version: 8.8.0
+      '@ionic/vue':
+        specifier: 'catalog:'
+        version: 8.8.0(@stencil/core@4.1.0)(vue-router@4.5.0(vue@3.5.30(typescript@6.0.2)))(vue@3.5.30(typescript@6.0.2))
+      '@ionic/vue-router':
+        specifier: 'catalog:'
+        version: 8.8.0(@stencil/core@4.1.0)(vue-router@4.5.0(vue@3.5.30(typescript@6.0.2)))(vue@3.5.30(typescript@6.0.2))
+      ionicons:
+        specifier: 'catalog:'
+        version: 8.0.13
+      luxon:
+        specifier: 'catalog:'
+        version: 3.7.2
+      mitt:
+        specifier: 'catalog:'
+        version: 3.0.1
+      pinia:
+        specifier: 3.0.4
+        version: 3.0.4(typescript@6.0.2)(vue@3.5.30(typescript@6.0.2))
+      pinia-plugin-persistedstate:
+        specifier: 'catalog:'
+        version: 4.7.1(pinia@3.0.4(typescript@6.0.2)(vue@3.5.30(typescript@6.0.2)))
+      qs:
+        specifier: 'catalog:'
+        version: 6.15.0
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.30(typescript@6.0.2)
+      vue-logger-plugin:
+        specifier: 'catalog:'
+        version: 2.2.3
+      vue-router:
+        specifier: 'catalog:'
+        version: 4.5.0(vue@3.5.30(typescript@6.0.2))
+    devDependencies:
+      '@types/luxon':
+        specifier: 'catalog:'
+        version: 3.7.1
+      '@vitejs/plugin-legacy':
+        specifier: 'catalog:'
+        version: 5.0.0(terser@5.48.0)(vite@5.2.0(@types/node@24.13.3)(lightningcss@1.33.0)(terser@5.48.0))
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 4.6.2(vite@5.2.0(@types/node@24.13.3)(lightningcss@1.33.0)(terser@5.48.0))(vue@3.5.30(typescript@6.0.2))
+      eslint:
+        specifier: 'catalog:'
+        version: 10.2.0(jiti@2.6.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.2
+      vite:
+        specifier: 'catalog:'
+        version: 5.2.0(@types/node@24.13.3)(lightningcss@1.33.0)(terser@5.48.0)
+
   apps/order-manager:
     dependencies:
       '@capacitor/android':
@@ -14871,7 +14929,7 @@ snapshots:
       '@vitest/utils': 1.3.1
       acorn-walk: 8.3.5
       chai: 4.5.0
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@8.1.1)
       execa: 8.0.1
       local-pkg: 0.5.1
       magic-string: 0.30.21
