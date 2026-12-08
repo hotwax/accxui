@@ -65,6 +65,8 @@ export interface SyncHarness {
 }
 
 const DEFAULT_BASE_TICK_MS = 5_000;
+/** What a pass's race settles to when `workerGet` / `workerPost` stopped one of its requests. */
+const PASS_STOPPED = Symbol("passStopped");
 /**
  * How long a domain with no `intervalMs` waits after a failed or unfinished pass before it is due
  * again. It stays due until one pass completes, but the base tick is short for the screens' sake,
@@ -130,6 +132,19 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
    * the same rows again: a screen typically asks for a refresh right after activating.
    */
   const activationRuns = new Map<string, Promise<number>>();
+  /**
+   * The abort controller of every pass still running, by activation key. A pass reads its signal as
+   * `ctx.signal`; `setDomains` aborts the passes of the activations it drops. A request already sent
+   * finishes, and the pass stops at its next request, so a screen that leaves doesn't leave pages
+   * being walked for nobody.
+   */
+  const runningPasses = new Map<string, Set<AbortController>>();
+  const stopsOnLeave = (name: string): boolean => getSyncDomain(name)?.stopOnLeave !== false;
+  function abortPasses(keys: Iterable<string>): void {
+    for (const key of keys) {
+      for (const controller of runningPasses.get(key) ?? []) controller.abort();
+    }
+  }
   const refetchQueues = new Map<string, Promise<void>>();
   const domainExclusiveQueues = new Map<string, Promise<void>>();
   const domainSharedOperations = new Map<string, Set<Promise<void>>>();
@@ -201,8 +216,34 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
     }
     post({ type: "sync-start", domain: entry.name });
     const clockKey = activationKey(entry);
+    const controller = new AbortController();
+    const passes = runningPasses.get(clockKey) ?? new Set<AbortController>();
+    passes.add(controller);
+    runningPasses.set(clockKey, passes);
+    // An aborted pass was cut short for a screen that left: it neither failed nor completed, so it
+    // records no error and sets no clock. A screen that comes back starts its activation afresh.
+    // A domain that opts out of stopping (`stopOnLeave: false`) gets no signal and runs to its end, as
+    // before stopping existed: its pass after the screen left ends with `current: false` or an error.
+    const stoppable = stopsOnLeave(entry.name);
+    const aborted = (): number => {
+      post({ type: "sync-aborted", domain: entry.name, key: clockKey });
+      return 0;
+    };
     try {
-      const written = await domain.sync(ctx, entry.args, { force });
+      // A stopped request never settles, so the domain stays parked at it: the pass ends on the stop
+      // instead. A late rejection of the parked run (another of its parallel requests failing) is
+      // dropped: the pass it belonged to has already ended as aborted.
+      let passStopped!: () => void;
+      const stopped = new Promise<typeof PASS_STOPPED>((resolve) => { passStopped = () => resolve(PASS_STOPPED); });
+      const passCtx = stoppable ? { ...ctx, signal: controller.signal, passStopped } : ctx;
+      const run = Promise.resolve(domain.sync(passCtx, entry.args, { force }));
+      const written = await Promise.race([run, stopped]);
+      if (written === PASS_STOPPED) {
+        run.catch(() => undefined);
+        return aborted();
+      }
+      // Whatever the domain returned: one that finished after its screen left set no clock.
+      if (stoppable && controller.signal.aborted) return aborted();
       const interval = effectiveInterval(entry, domain);
       const completed = force || interval !== undefined || await clientFor(ctx.omsInstance).syncedThisLogin(entry.name);
       const at = Date.now();
@@ -222,6 +263,7 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
 
       return written as number;
     } catch (err) {
+      if (stoppable && controller.signal.aborted) return aborted();
       // A domain with an interval waits that interval before retrying; one without waits
       // RETRY_WITHOUT_INTERVAL_MS, and stays due until a pass completes.
       if (effectiveInterval(entry, domain) !== undefined) lastRunAt[clockKey] = Date.now();
@@ -233,6 +275,9 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
       if (propagateError) throw err;
 
       return 0;
+    } finally {
+      passes.delete(controller);
+      if (!passes.size && runningPasses.get(clockKey) === passes) runningPasses.delete(clockKey);
     }
   }
 
@@ -260,6 +305,8 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
       // Sequential: these share one thread and one backend; parallel bursts buy nothing here.
       const failures: Array<{ domain: string; error: unknown }> = [];
       for (const entry of due) {
+        // The screen that activated it left or re-scoped while earlier domains of this pass ran.
+        if (!isActive(activationKey(entry)) && stopsOnLeave(entry.name)) continue;
         try {
           const inFlight = activationRuns.get(activationKey(entry));
           if (inFlight) {
@@ -335,6 +382,7 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
   }
 
   function stop(): void {
+    abortPasses([...runningPasses.keys()]);
     if (timer) {
       clearInterval(timer);
       timer = null;
@@ -368,6 +416,12 @@ export function createSyncHarness(getDb: (omsInstance: string) => BaseDB): SyncH
     // while the start set keeps its once-per-login clock.
     const keys = new Set(activeDomains().map(activationKey));
     dropClocks(keys);
+    // Stop what is still running for the activations just dropped: each finishes the request it has
+    // already sent and stops at its next one. Their runs are forgotten at once, so a screen coming
+    // straight back starts its own run (queued behind that request) rather than reusing the aborted one.
+    const dropped = before.filter((entry) => !keys.has(activationKey(entry)) && stopsOnLeave(entry.name)).map(activationKey);
+    abortPasses(dropped);
+    for (const key of dropped) activationRuns.delete(key);
     // A dropped activation's passes no longer answer "has this screen's data been fetched". Reset a
     // domain unless an activation of it that was already active survives (the start set, say).
     const kept = before.filter((entry) => keys.has(activationKey(entry)));

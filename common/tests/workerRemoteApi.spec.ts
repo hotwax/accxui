@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import workerRemoteApi, { pageAll } from "../core/workerRemoteApi";
+import workerRemoteApi, { pageAll, pageNewestFirst, workerGet, workerPost } from "../core/workerRemoteApi";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -210,5 +210,71 @@ describe("pageAll abort", () => {
     await expect(pageAll({ ctx, url: "sob/x", collectionKey: null, batchSize: 2, signal: new AbortController().signal }))
       .resolves.toHaveLength(4);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("a pass whose screen left", () => {
+  const ctx = { maargUrl: "https://x.test/rest/s1/", token: "t", omsInstance: "demo", now: 0 };
+  const PENDING = Symbol("pending");
+  // Whether the promise settled by the time the microtasks queued behind it have run.
+  const settled = async (promise: Promise<unknown>) => {
+    promise.catch(() => undefined);
+    const result = await Promise.race([promise.then(() => "resolved", () => "rejected"), new Promise((resolve) => setTimeout(() => resolve(PENDING), 0))]);
+    return result !== PENDING;
+  };
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(ok({ rows: [] }));
+  });
+
+  it("does not cancel a request already sent", async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementation(async () => {
+      controller.abort();
+      return ok({ rows: [{ id: 1 }] });
+    });
+
+    await expect(workerGet({ ...ctx, signal: controller.signal }, "oms/orders")).resolves.toEqual({ rows: [{ id: 1 }] });
+    expect(fetchMock.mock.calls[0][1]).not.toHaveProperty("signal");
+  });
+
+  it("sends nothing more, never settles, and tells the harness", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const passStopped = vi.fn();
+    const stopped = { ...ctx, signal: controller.signal, passStopped };
+
+    expect(await settled(workerGet(stopped, "oms/orders"))).toBe(false);
+    expect(await settled(workerPost(stopped, "admin/search/query", {}))).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(passStopped).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops a paged walk at its next page, without rejecting", async () => {
+    for (const walk of [
+      (stopped: any) => pageAll({ ctx: stopped, url: "oms/orders", collectionKey: "rows", batchSize: 2 }),
+      (stopped: any) => pageNewestFirst({ ctx: stopped, url: "oms/orders", collectionKey: "rows", params: {}, total: 10, batchSize: 2 }),
+    ]) {
+      fetchMock.mockReset();
+      const controller = new AbortController();
+      const passStopped = vi.fn();
+      // The screen leaves while the first page is in flight: that page still arrives.
+      fetchMock.mockImplementation(async () => {
+        controller.abort();
+        return ok({ rows: [{ id: 1 }, { id: 2 }] });
+      });
+
+      expect(await settled(walk({ ...ctx, signal: controller.signal, passStopped }))).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(passStopped).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("still rejects when the walk's caller aborts its own signal", async () => {
+    const caller = new AbortController();
+    caller.abort(new Error("timed out"));
+
+    await expect(pageAll({ ctx, url: "oms/orders", collectionKey: "rows", signal: caller.signal })).rejects.toThrow("timed out");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

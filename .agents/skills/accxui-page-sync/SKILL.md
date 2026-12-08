@@ -26,6 +26,13 @@ page. Writing the domain itself is **accxui-app-db-setup**; reading its rows is
 - **A new or changed activation runs at once**; one already active with the same args keeps its
   clock and does **not** re-run when activated again. An activation that is dropped (left, or
   re-scoped to new args) forgets its last pass.
+- **A dropped activation's running pass stops at its next request.** The harness aborts the pass's
+  `ctx.signal` when the activation is dropped: a request already sent finishes, and the next
+  `workerGet` / `workerPost` (a walk's next page included) is never sent and never settles. The pass
+  ends as aborted, recording no error and no clock, and the domain's `catch` never runs. Activations
+  the next page shares keep running. The page does nothing for this beyond
+  `deactivateSyncDomains(owner)`. A domain defined with `stopOnLeave: false` (Company's Shopify
+  transfer sync, which keeps its own timeout) is never stopped: its pass runs to its end.
 
 ## Rules
 

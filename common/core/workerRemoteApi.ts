@@ -100,11 +100,26 @@ export default async function workerRemoteApi(customConfig: {
   return result;
 }
 
+/**
+ * A request the pass may no longer make: the screen that activated it left or re-scoped (`ctx.signal`
+ * aborted). It is never sent and never settles, so the domain stops at this `await` without reaching
+ * its own `catch`: leaving a page is not a failure, and nothing records it as one. The harness, told
+ * through `ctx.passStopped`, ends the pass here. A request already sent is not cancelled: its answer
+ * arrives, and the domain's next request stops instead.
+ */
+function stoppedRequest(ctx: SyncContext): Promise<never> | undefined {
+  if (!ctx.signal?.aborted) return undefined;
+  ctx.passStopped?.();
+  return new Promise<never>(() => {});
+}
+
 export async function workerGet(
   ctx: SyncContext,
   url: string,
   params: Record<string, unknown> = {},
 ): Promise<any> {
+  const stopped = stoppedRequest(ctx);
+  if (stopped) return stopped;
   return workerRemoteApi({
     baseURL: (ctx.maargUrl as string) || "",
     url,
@@ -119,6 +134,8 @@ export async function workerPost(
   url: string,
   data: Record<string, unknown> = {},
 ): Promise<any> {
+  const stopped = stoppedRequest(ctx);
+  if (stopped) return stopped;
   return workerRemoteApi({
     baseURL: (ctx.maargUrl as string) || "",
     url,
@@ -182,7 +199,8 @@ export async function pageAll(options: {
   label?: string;
   /**
    * Stops the walk before its next page. A caller that gives up waiting (a timeout) must abort, or
-   * the abandoned walk keeps requesting pages whose results nobody will read.
+   * the abandoned walk keeps requesting pages whose results nobody will read. This rejects; the
+   * pass's own `ctx.signal` (a screen that left) instead stops the walk silently at its next page.
    */
   signal?: AbortSignal;
 }): Promise<any[]> {
