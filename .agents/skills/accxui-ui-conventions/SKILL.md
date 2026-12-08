@@ -95,7 +95,7 @@ Use an `ion-list` with a single `ion-radio-group` and one `ion-item` containing 
 
 ### Find results
 
-Use the shared `FindResultsHeader` with a count and `ResultSortPopover`. Enable selection for a real bulk action. Follow Order Manager's loaded-row select-all checkbox, Select/Done control and `BulkSelectionFooter`. Present comparable quantities in labeled columns and secondary identifiers on separate lines. See the [shared ESLint checks](../../../docs/ESLINT_RULES.md).
+Use an `ion-list-header` with a result count in an `ion-label` and an app-owned sort radio popover. For bulk operations, place the labeled tri-state checkbox before the count and Select/Done last. Put actions in an Ionic footer toolbar. Keep selection state in the app. Present comparable quantities in labeled columns and secondary identifiers on separate lines. See the [shared ESLint checks](../../../docs/ESLINT_RULES.md).
 
 ## The app shell and menu
 
@@ -112,10 +112,12 @@ Use the shared `FindResultsHeader` with a count and `ResultSortPopover`. Enable 
   <ion-content>
     <ion-list>
       <ion-menu-toggle :auto-hide="false">
-        <MenuRouteItem v-if="hasPermission(Actions.APP_AUDITS_VIEW)" to="/audits" :class="{ selected: selectedPage.startsWith('/audits') }">
-          <ion-icon slot="start" :icon="clipboardOutline" />
-          <ion-label>{{ translate("Audits") }}</ion-label>
-        </MenuRouteItem>
+        <RouterLink v-if="hasPermission(Actions.APP_AUDITS_VIEW)" v-slot="{ isExactActive }" to="/audits" custom>
+          <ion-item button :router-link="isExactActive ? undefined : '/audits'" :aria-current="isExactActive ? 'page' : undefined" :class="{ selected: selectedPage.startsWith('/audits') }">
+            <ion-icon slot="start" :icon="clipboardOutline" />
+            <ion-label>{{ translate("Audits") }}</ion-label>
+          </ion-item>
+        </RouterLink>
       </ion-menu-toggle>
       <ion-item-divider color="light"><ion-label>{{ translate("Setup") }}</ion-label></ion-item-divider>
       <!-- … -->
@@ -125,7 +127,7 @@ Use the shared `FindResultsHeader` with a count and `ResultSortPopover`. Enable 
 </ion-menu>
 ```
 
-Use `MenuRouteItem` from `@common` for sidebar routes. Reselecting the exact page preserves its filters and scroll position. A highlighted parent still links to its list from a detail page. Keep the surrounding Ionic menu toggle so tapping the current page closes the mobile drawer.
+Use a native `ion-item` with the exact-active state from Vue Router. Reselecting the exact page preserves its filters and scroll position. A highlighted parent still links to its list from a detail page. Keep the surrounding Ionic menu toggle so tapping the current page closes the mobile drawer.
 
 BOPIS uses bottom tabs instead (`views/Tabs.vue`); follow the app you're in.
 

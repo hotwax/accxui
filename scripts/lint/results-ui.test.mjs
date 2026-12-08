@@ -23,7 +23,15 @@ test("uses the reference results header for sorting and bulk selection", async (
     '<FindResultsHeader :count-label="count" :select-mode="selectMode" />',
     '<FindResultsHeader><OrderSortPopover v-model="sort"/></FindResultsHeader>',
   ]) {assert.ok((await lint(page(bad))).length, bad);}
-  assert.deepEqual(await lint(page('<FindResultsHeader :selectable="false" :count-label="count"><OrderSortPopover v-model="sort"/></FindResultsHeader>')), []);
+  const count = '<ion-label>{{ rows.length }}</ion-label>';
+  const countOnly = '<ion-list-header class="find-results-header">' + count + '</ion-list-header>';
+  assert.deepEqual(await lint(page(countOnly)), []);
+  const picker = '<direction-picker v-model="sort"/>';
+  assert.deepEqual(await lint(page('<ion-list-header>' + count + picker + '</ion-list-header>')), []);
+  assert.ok((await lint(page(picker))).includes("header"));
+  const inline = '<ion-button id="sort-by">Sort</ion-button><ion-popover trigger="sort-by"><ion-radio-group><ion-radio value="date">Date</ion-radio></ion-radio-group></ion-popover>';
+  assert.deepEqual(await lint(page('<ion-list-header>' + count + inline + '</ion-list-header>')), []);
+  assert.ok((await lint(page('<ion-list-header>' + count + inline.replace('trigger="sort-by"', 'trigger="wrong"') + '</ion-list-header>'))).includes("sort"));
   assert.deepEqual(await lint('<template><ion-content><ion-searchbar/><ion-select v-model="sort"/><ion-list/></ion-content></template>'), []);
   assert.ok((await lint('<template><ion-content><ion-card><ion-searchbar/></ion-card><ion-select v-model="sort"/><ion-list/></ion-content></template>')).includes("sort"));
   const native = '<ion-list-header><ion-checkbox v-if="selectMode" :checked="allSelected" :indeterminate="someSelected && !allSelected" aria-label="Select loaded records" @ionChange="selectAll"/><ion-label>{{ resultsSummary }}</ion-label><OrderSortPopover v-model="sort"/><ion-button @click="toggleSelectMode">{{ selectMode ? "Done" : "Select" }}</ion-button></ion-list-header>';
@@ -31,6 +39,15 @@ test("uses the reference results header for sorting and bulk selection", async (
   assert.ok((await lint(page(native.replace(':indeterminate="someSelected && !allSelected"', '')))).includes("bulk"));
   assert.deepEqual(await lint(page('<ion-select v-model="filters.status"/><ion-checkbox v-for="item in rows" :checked="isSelected(item)"/>')), []);
   assert.deepEqual(await lint('<template><ion-list-header>History</ion-list-header><ion-select v-model="shippingMethod"/></template>'), []);
+});
+test("checks the markup inside app-owned sort and bulk controls", async () => {
+  const picker = "src/components/ResultSortPopover.vue", footer = "src/components/BulkSelectionFooter.vue";
+  const sort = '<template><ion-button :id="sortId"/><ion-popover :trigger="sortId"><ion-radio-group><ion-radio value="date">Date</ion-radio></ion-radio-group></ion-popover></template>';
+  assert.deepEqual(await lint(sort, picker), []);
+  assert.ok((await lint(sort.replace("ion-radio-group", "ion-list").replace("/ion-radio-group", "/ion-list"), picker)).includes("sort"));
+  const actions = '<template><ion-footer><ion-toolbar><ion-button>Export</ion-button></ion-toolbar></ion-footer></template>';
+  assert.deepEqual(await lint(actions, footer), []);
+  assert.ok((await lint(actions.replaceAll("ion-toolbar", "div"), footer)).includes("footer"));
 });
 test("rejects dots in rendered fields and computed labels without autofixing them", async () => {
   for(const example of [

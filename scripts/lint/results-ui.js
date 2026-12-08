@@ -7,77 +7,75 @@ const attrs = n => n.startTag.attributes;
 const named = (a, name) => (a.directive ? a.key.argument?.name : a.key.name)?.replaceAll("-", "").toLowerCase() === name;
 const has = (n, name) => attrs(n).some(a => named(a, name));
 const ancestors = function* (n) { for(let p = n.parent; p?.type === "VElement"; p = p.parent) {yield p;} };
-const sortControl = new Set(["ionselect", "select", "ionbutton", "button", "ionradiogroup", "ionsegment", "ionicon"]);
-const sortPickers = new Set(["resultsortpopover", "ordersortpopover"]);
 const field = /sort|orderBy/i;
-const isFind = /(?:find-?results-?header|search-?filter-?card|find-?filter-?card|uniform-?filter-?layout|workflow-?order-?filter-?card|class=["'][^"']*find-(?:results|filters)|data-testid=["']inventory-list-header)/i;
+const isFind = /search-?filter-?card|find-?filter-?card|uniform-?filter-?layout|workflow-?order-?filter-?card|class=["'][^"']*find-(?:results|filters)/i;
+const elements = n => (n?.children ?? []).filter(c => c.type === "VElement");
+const contains = (node, predicate) => node?.type === "VElement" && (predicate(node) || elements(node).some(child => contains(child, predicate)));
+const directive = (node, name) => attrs(node).some(a => a.directive && a.key.name.name === name);
+const on = (node, event) => attrs(node).some(a => a.directive && a.key.name.name === "on" && named(a, event));
 
 const headerRule = {
   meta: { type: "problem", schema: [], messages: {
-    header: "Put result counts, sorting and selection in FindResultsHeader. Use ResultSortPopover for sorting.",
-    sort: "Use the Order Manager radio sort popover inside FindResultsHeader.",
-    bulk: "Use the header's loaded-row checkbox and Select/Done control. Put selected-row actions in BulkSelectionFooter.",
-    count: "Pass a results count label to FindResultsHeader.",
+    header: "Use an ion-list-header with a labeled result count before sorting and selection controls.",
+    sort: "Open sort choices in a radio popover from the results header.",
+    bulk: "Use a leading labeled tri-state checkbox and a trailing Select/Done button in the results header.",
+    footer: "Place selected-row actions in an Ionic footer toolbar.",
   } },
   create(context) {
     const source = context.sourceCode;
-    if(/\/(?:common|src)\/components\/(?:common\/)?FindResultsHeader\.vue$/.test(context.filename)) {return {};}
-    const template = source.ast.templateBody ? source.getText(source.ast.templateBody) : "";
-    // A detail editor or a picker may also have a searchbar and a list.
-    // Only treat a native search card followed by its results as a find surface.
-    function contains(n, predicate) {
-      return n?.type === "VElement" && (predicate(n) || n.children.some(child => contains(child, predicate)));
-    }
     const body = source.ast.templateBody;
-    const page = isFind.test(template) || (contains(body, n => tag(n) === "ionsearchbar" && [...ancestors(n)].some(p => tag(p) === "ioncard")) &&
+    if(!body) {return {};}
+    const page = isFind.test(source.getText(body)) || (contains(body, n => tag(n) === "ionsearchbar" && [...ancestors(n)].some(p => tag(p) === "ioncard")) &&
       contains(body, n => tag(n) === "ionlist" && ![...ancestors(n)].some(p => tag(p) === "ioncard")));
-    // Some Order Manager queues still render the same native header inline.
-    // Validate that structure too, including the leading tri-state bulk checkbox.
-    function equivalentHeader(h) {
-      if(tag(h) !== "ionlistheader") {return false;}
-      const children = h.children.filter(n => n.type === "VElement").flatMap(n =>
-        tag(n) === "span" ? n.children.filter(c => c.type === "VElement") : [n]);
-      const names = children.map(tag);
-      const label = names.indexOf("ionlabel");
-      const sort = names.findIndex(n => sortPickers.has(n));
-      if(label < 0 || sort >= 0 && sort !== label + 1) {return false;}
-      if(!/count|shown|loaded|total|length|summary|matching|found/i.test(source.getText(children[label]))) {return false;}
-      const checkbox = names.indexOf("ioncheckbox"), button = names.indexOf("ionbutton");
-      if(checkbox < 0 && button < 0) {return label === 0 && sort === 1 && names.length === 2;}
-      if(checkbox !== 0 || label !== 1 || button !== names.length - 1 || names.length !== (sort >= 0 ? 4 : 3)) {return false;}
-      const box = children[0], toggle = children[button];
-      return ["checked", "indeterminate", "aria-label"].every(a => has(box, a.replaceAll("-", ""))) &&
-        attrs(box).some(a => a.directive && a.key.name.name === "if") &&
-        attrs(box).some(a => a.directive && a.key.name.name === "on") &&
-        /Done/.test(source.getText(toggle)) && /Select/.test(source.getText(toggle));
-    }
     const report = (n, messageId) => context.report({ node: n.startTag, messageId });
+    const attrText = n => attrs(n).map(a => source.getText(a)).join(" ");
+    // A local picker may have any name. Recognize its bound sort field or popover role.
+    const isPicker = n => !tag(n).startsWith("ion") && (/sort.*popover/i.test(tag(n)) ||
+      attrs(n).some(a => a.directive && (a.key.name.name === "model" || (a.key.name.name === "bind" && named(a, "modelvalue"))) && a.value?.expression && field.test(source.getText(a.value.expression))));
+    const isSelectAll = n => tag(n) === "ioncheckbox" && /(?:selectAll|all(?:CurrentPage|Loaded|Rows|Page)?Selected|select.all)/i.test(attrText(n));
+    const isMode = n => ["button", "ionbutton"].includes(tag(n)) && /toggleSelectMode|selectMode\s*=|['"]Done['"]/.test(source.getText(n));
+    function checkHeader(n) {
+      // Order Manager groups controls in a span on some queues. Pagination may follow sorting.
+      const children = elements(n).flatMap(c => ["span","template"].includes(tag(c)) ? elements(c) : [c]);
+      const box = children.find(c => tag(c) === "ioncheckbox");
+      const toggle = children.find(isMode);
+      const label = children[box ? 1 : 0];
+      if(tag(label) !== "ionlabel" || !label.children.some(c => c.type === "VExpressionContainer")) {report(n, "header");}
+      if(!box && !toggle) {return;}
+      if(!box || children[0] !== box || !directive(box, "if") ||
+        !["checked","indeterminate","arialabel"].every(a => has(box, a)) || !on(box, "ionchange") ||
+        !toggle || children.at(-1) !== toggle || tag(toggle) !== "ionbutton" || !on(toggle, "click") ||
+        !/Select/.test(source.getText(toggle)) || !/Done/.test(source.getText(toggle))) {report(n, "bulk");}
+    }
+    function hasRadioPopover(header, button) {
+      const id = attrs(button).find(a => named(a, "id"));
+      if(!id?.value) {return false;}
+      const value = a => a.directive ? a.value.expression && source.getText(a.value.expression) : a.value.value;
+      return elements(header).some(p => tag(p) === "ionpopover" && attrs(p).some(a => named(a, "trigger") && a.value && value(a) === value(id)) &&
+        contains(p, group => tag(group) === "ionradiogroup" && contains(group, opt => tag(opt) === "ionradio")));
+    }
+    const sortComponent = /(?:sort[^/]*popover|sort[^/]*picker)\.vue$/i.test(context.filename);
+    const bulkComponent = /bulk[^/]*footer\.vue$/i.test(context.filename);
     return source.parserServices.defineTemplateBodyVisitor({
       VElement(n) {
+        if(n === body) {
+          if(sortComponent && !contains(body, button => tag(button) === "ionbutton" && hasRadioPopover(button.parent, button))) {report(body, "sort");}
+          if(bulkComponent && !contains(body, footer => tag(footer) === "ionfooter" && elements(footer).some(c => tag(c) === "iontoolbar" && contains(c, action => tag(action) === "ionbutton")))) {report(body, "footer");}
+        }
         const name = tag(n), parents = [...ancestors(n)];
         if(parents.some(p => ["ionmodal", "ionpopover"].includes(tag(p)))) {return;}
-        const canonical = parents.some(p => tag(p) === "findresultsheader");
-        const native = parents.find(p => tag(p) === "ionlistheader");
-        if(name === "findresultsheader") {
-          if(!has(n, "countlabel")) {report(n, "count");}
-          const readOnly = attrs(n).some(a => named(a, "selectable") && a.directive && a.value?.expression?.value === false);
-          if(!readOnly && !["selectmode","allselected","someselected","selectalllabel","selectall","toggleselectmode"].every(a => has(n, a))) {report(n, "bulk");}
-          return;
-        }
-        if(sortPickers.has(name)) {
-          if(!canonical && !(native && equivalentHeader(native))) {report(n, "header");}
-          return;
-        }
-        const header = parents.some(p => tag(p) === "ionlistheader");
-        if(!page && !header && !canonical) {return;}
-        const attrText = attrs(n).map(a => source.getText(a)).join(" ");
-        if(sortControl.has(name) && (field.test(attrText) || /^(?:sort|sort by)$/i.test(n.children.filter(c => c.type === "VText").map(c => c.value).join("").trim()))) {
-          report(n, "sort");
-        } else if((name === "ioncheckbox" && /(?:selectAll|all(?:CurrentPage|Loaded|Rows|Page)?Selected|select.all)/i.test(attrText)) ||
-          (["button","ionbutton"].includes(name) && /toggleSelectMode|selectMode\s*=/.test(attrText)) ||
-          (name === "ionfooter" && /selectMode/.test(attrText))) {
-          if(!native || !equivalentHeader(native)) {report(n, "bulk");}
-        }
+        const header = parents.find(p => tag(p) === "ionlistheader");
+        if(!page && !header && name !== "ionlistheader" && !isPicker(n)) {return;}
+        if(name === "findresultsheader") {report(n, "header");}
+        if(name === "ionlistheader" && (/find-results-header/.test(attrText(n)) ||
+          elements(n).some(c => isPicker(c) || isSelectAll(c) || isMode(c)) ||
+          contains(n, c => isSelectAll(c) || isPicker(c) || (tag(c) === "ionbutton" && field.test(attrText(c)))))) {checkHeader(n);}
+        if(isPicker(n) && !header) {report(n, "header");}
+        if((isSelectAll(n) || isMode(n)) && !header) {report(n, "bulk");}
+        if(["ionselect","select","ionbutton","button","ionradiogroup","ionsegment","ionicon"].includes(name) &&
+          (field.test(attrText(n)) || /^(sort|sort by)$/i.test(n.children.filter(c => c.type === "VText").map(c => c.value).join("").trim())) &&
+          !(name === "ionbutton" && header && hasRadioPopover(header, n))) {report(n, "sort");}
+        if(name === "ionfooter" && /selectMode/.test(attrText(n)) && !elements(n).some(c => tag(c) === "iontoolbar" && contains(c, action => tag(action) === "ionbutton"))) {report(n, "footer");}
       },
     });
   },

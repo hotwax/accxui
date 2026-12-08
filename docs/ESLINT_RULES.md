@@ -1016,7 +1016,7 @@ const label = translate("Login"); // "Login" exists in en.json
 
 A sortable find list uses the Order Manager results header. Show the loaded count or the loaded and total counts when both are known. The current sort label opens a radio popover. If the page supports bulk actions, Select enters selection mode, the leading checkbox selects loaded rows and shows partial selection, and Done leaves selection mode. Use the footer for actions on the selection. Pages without a bulk action can omit Select.
 
-Use `FindResultsHeader`, `ResultSortPopover`, `BulkSelectionFooter` and `useFindSelection` from `@common`. The reference Order Manager native header is also supported. The rule catches hand-built sort controls, select-all and mode buttons on find pages. Test paging, permissions, keyboard interaction and exported records in the browser.
+Use the native Order Manager pattern. In an `ion-list-header`, put the labeled tri-state select-all checkbox first when selection is enabled, the count in an `ion-label`, the sort radio popover, then Select/Done. Put bulk actions in an `ion-footer` toolbar. Each app owns its picker, actions and selection state. The rule catches hand-built sort controls, select-all and mode buttons on find pages. Test paging, permissions, keyboard interaction and exported records in the browser.
 
 `accxui-ui/no-dot-separator` flags decorative separators in Vue templates, display strings, joins and translated locale values. Use labeled columns for comparable quantities and secondary text for identifiers. There is no autofix because the right representation depends on what the values mean.
 
@@ -1036,6 +1036,6 @@ The shared PR workflow checks changed Vue files. Apps can add the exported `inpu
 
 ## Sidebar navigation
 
-Use `<MenuRouteItem :to="page.url">` from `@common` inside the Ionic menu. Vue Router compares the matched route and its parameters. Reselecting the exact page leaves the query, fragment, browser history and scroll position intact. A detail page still links to its parent list. The enclosing `ion-menu-toggle` closes the drawer in either case.
+Inside a custom Vue `RouterLink` slot, render `<ion-item button :router-link="isExactActive ? undefined : page.url">`. Set the RouterLink destination to the same URL. Vue Router compares the matched route and its parameters. Reselecting the exact page leaves the query, fragment, browser history and scroll position intact. A detail page still links to its parent list. The enclosing `ion-menu-toggle` closes the drawer in either case.
 
 `ionic-menu/preserve-active-route` flags direct router links, inline router pushes or replacements, and identifiable internal hrefs in an Ionic menu or menu toggle. External links and action buttons remain available. The workspace lint and reusable app PR check include this rule. Add the exported `menuNavigation` config to an app’s ESLint config to enforce it on the entire app.

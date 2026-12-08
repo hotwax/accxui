@@ -90,9 +90,3 @@ export { supportsIosKeyboardScroll } from './utils/keyboardScroll';
 export { useSessionChangeAlert } from './composables/useSessionChangeAlert';
 export { SESSION_CHANGED } from './core/sessionChange';
 export type { SessionChange } from './core/sessionChange';
-
-export { default as FindResultsHeader } from './components/FindResultsHeader.vue';
-export { default as ResultSortPopover } from './components/ResultSortPopover.vue';
-export { default as BulkSelectionFooter } from './components/BulkSelectionFooter.vue';
-export { useFindSelection } from './composables/useFindSelection';
-export { default as MenuRouteItem } from './components/MenuRouteItem.vue';
