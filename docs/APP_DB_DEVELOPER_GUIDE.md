@@ -826,6 +826,16 @@ ignore the call, instead of wiping the domains the new view just switched on. Fo
 - don't re-activate from a `watch` while the page is hidden: gate it on a flag set in `willEnter` and
   cleared in `didLeave`, or the hidden page takes the worker back from the one on screen.
 
+**What leaving stops.** Deactivating drops the page's activations, and the harness aborts the
+`ctx.signal` of the passes still running for them. A request already sent finishes; the pass's next
+`workerGet` / `workerPost` (a walk's next page included) is never sent and never settles, and the
+harness ends the pass there as aborted. Leaving is not a failure: no error is recorded, no clock is
+set, and the domain's own `catch` never runs, so nothing reaches the logs. Coming back runs the
+activation again, once that last request has come back. Activations the next page also lists keep
+running. A domain opts out with `stopOnLeave: false` on its definition (default `true`): it gets no
+`ctx.signal`, and its pass runs to its end after the page leaves. Use it only for a domain that keeps
+state the stopped read would corrupt, such as a timer of its own that would fire and record a failure.
+
 Lint checks the wiring it can see: a file that activates must also deactivate, a page (`.vue`) that
 activates must register `onIonViewDidLeave`, and `deactivateSyncDomains()` always takes the owner
 (§7). A composable that activates exposes a `deactivate()`, and the page calls it on leave.

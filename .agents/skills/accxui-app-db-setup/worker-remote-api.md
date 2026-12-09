@@ -17,6 +17,13 @@ Every call takes the domain's `SyncContext` first (`sync(ctx, args)`, `refetchOn
 - `ctx.token`: sent as `Authorization: Bearer …`. The main thread publishes each new token to the
   worker; never read a cookie or `useAuth` here.
 - `ctx.omsInstance`, `ctx.now`.
+- `ctx.signal`: aborted when the screen that activated this pass leaves or re-scopes. A request already
+  sent finishes; the next `workerGet` / `workerPost` (a later page of `pageAll` / `pageNewestFirst`
+  included) is never sent and **never settles**, and the harness ends the pass there as aborted: no
+  error, no clock. The domain's `catch` never runs, so leaving is never recorded as a failure. A
+  domain needs nothing for this. One whose pass must run to its end after the screen leaves (it keeps
+  a timer of its own that would fire on the stopped read) sets `stopOnLeave: false` on its definition:
+  it then gets no `ctx.signal` and behaves as before.
 
 ## Single requests
 
@@ -77,7 +84,7 @@ For class B data: every page, then the caller replaces what it holds (`snapshotR
 | `strictCollection` | `false` | throw unless the answer is exactly the declared shape (`resp[collectionKey]` is an array, or `resp` is an array when the key is `null`). **It also throws on an empty body (`null`)**, so don't set it on an endpoint that answers an empty list with no body; most seed domains leave it off |
 | `requireComplete` | `false` | throw instead of returning a **truncated** set (backstop reached, or a page brought nothing new) |
 | `label` | `url` | names the domain in warnings and errors |
-| `signal` | none | an `AbortSignal`; checked before each page |
+| `signal` | none | an `AbortSignal` of the caller's own (a timeout); checked before each page, and the walk **rejects** with its reason. The pass's `ctx.signal` instead stops the walk silently |
 
 It stops at the first empty page, at a short page (fewer than `batchSize`), or when a page brings no
 new keys (the server ignored `pageIndex`). By default the last two cases and the backstop only

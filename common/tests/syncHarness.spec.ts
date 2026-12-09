@@ -4,7 +4,8 @@ vi.mock("comlink", () => ({ expose: () => {} }));
 
 import { createSyncHarness, RETRY_WITHOUT_INTERVAL_MS } from "../db/sync/pollingWorkerHarness";
 import { clearSyncRegistry, registerSyncDomain } from "../db/sync/syncRegistry";
-import type { SyncDomain } from "../db/types";
+import { workerGet } from "../core/workerRemoteApi";
+import type { SyncContext, SyncDomain } from "../db/types";
 
 const stubDb = () => ({
   syncMeta: { get: async () => undefined, put: async () => {}, delete: async () => {} },
@@ -30,6 +31,14 @@ function domain(over: Partial<SyncDomain> & { name: string }): SyncDomain {
   };
   d.calls = calls;
   return d as SyncDomain;
+}
+
+/** A pass that runs until its screen leaves, then stops at its next request, as `workerGet` does. */
+function untilStopped(ctx: SyncContext): Promise<number> {
+  return new Promise(() => {
+    if (ctx.signal?.aborted) ctx.passStopped?.();
+    else ctx.signal?.addEventListener("abort", () => ctx.passStopped?.(), { once: true });
+  });
 }
 
 describe("createSyncHarness lifecycle", () => {
@@ -343,6 +352,92 @@ describe("createSyncHarness screen activation", () => {
     harness.stop();
   });
 
+  it("keeps running a pass whose activation the next screen shares", async () => {
+    let signal: AbortSignal | undefined;
+    const shared = domain({ name: "shared", syncClass: "A", intervalMs: 60_000, sync: vi.fn(async (ctx) => { signal = ctx.signal; await new Promise(() => {}); return 1; }) });
+    const other = domain({ name: "other", syncClass: "A", intervalMs: 60_000 });
+    registerSyncDomain(shared); registerSyncDomain(other);
+    const harness = createSyncHarness(stubDb);
+    await harness.start({ ...START, domains: [] });
+    harness.setDomains([{ name: "shared", args: { facilityId: "A" } }, { name: "other" }]);
+    await tick();
+
+    harness.setDomains([{ name: "shared", args: { facilityId: "A" } }]);
+
+    expect(signal?.aborted).toBe(false);
+    harness.stop();
+  });
+
+  it("aborts a re-scoped activation's pass and runs the new scope", async () => {
+    const signals: AbortSignal[] = [];
+    const live = domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn((ctx) => { signals.push(ctx.signal!); return untilStopped(ctx); }) });
+    registerSyncDomain(live);
+    const harness = createSyncHarness(stubDb);
+    await harness.start({ ...START, domains: [] });
+    harness.setDomains([{ name: "live", args: { facilityId: "A" } }]);
+    await tick();
+
+    harness.setDomains([{ name: "live", args: { facilityId: "B" } }]);
+    await tick(); await tick();
+
+    expect(signals[0].aborted).toBe(true);
+    expect((live.sync as any).mock.calls[1][1]).toEqual({ facilityId: "B" });
+    expect(signals[1].aborted).toBe(false);
+    harness.stop();
+  });
+
+  // Leaving and coming straight back must not wait for the next tick behind the aborted run.
+  it("runs an activation again at once when its screen comes straight back", async () => {
+    const live = domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn((ctx) => untilStopped(ctx)) });
+    registerSyncDomain(live);
+    const harness = createSyncHarness(stubDb);
+    await harness.start({ ...START, domains: [] });
+    harness.setDomains([{ name: "live" }]);
+    await tick();
+
+    harness.setDomains([]);
+    harness.setDomains([{ name: "live" }]);
+    await tick(); await tick();
+
+    expect(live.sync).toHaveBeenCalledTimes(2);
+    harness.stop();
+  });
+
+  it("aborts every running pass on stop", async () => {
+    let signal: AbortSignal | undefined;
+    registerSyncDomain(domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn((ctx) => { signal = ctx.signal; return untilStopped(ctx); }) }));
+    const harness = createSyncHarness(stubDb);
+    await harness.start({ ...START, domains: [] });
+    harness.setDomains([{ name: "live" }]);
+    await tick();
+
+    harness.stop();
+
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("does not start the rest of a forced pass for activations dropped while it ran", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const first = domain({ name: "first", syncClass: "A", intervalMs: 60_000 });
+    const second = domain({ name: "second", syncClass: "A", intervalMs: 60_000 });
+    registerSyncDomain(first); registerSyncDomain(second);
+    const harness = createSyncHarness(stubDb);
+    await harness.start({ ...START, domains: [] });
+    harness.setDomains([{ name: "first" }, { name: "second" }]);
+    await tick(); await tick();
+    (first.sync as any).mockImplementation(async () => { await gate; return 1; });
+    const refresh = harness.syncNow();
+    await tick();
+
+    harness.setDomains([{ name: "first" }]);
+    release();
+    await refresh;
+
+    expect(second.sync).toHaveBeenCalledTimes(1);
+    harness.stop();
+  });
+
   describe("status messages", () => {
     let posted: Record<string, any>[];
     beforeEach(() => {
@@ -391,18 +486,110 @@ describe("createSyncHarness screen activation", () => {
       harness.stop();
     });
 
-    it("marks a pass that finished after its screen left as not current", async () => {
+    it("aborts the pass of an activation its screen dropped, and posts neither an end nor an error", async () => {
       let release!: () => void;
       const gate = new Promise<void>((resolve) => { release = resolve; });
-      registerSyncDomain(domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn(async () => { await gate; return 1; }) }));
+      let signal: AbortSignal | undefined;
+      registerSyncDomain(domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn(async (ctx) => { signal = ctx.signal; await gate; return 1; }) }));
       const harness = createSyncHarness(stubDb);
       await harness.start({ ...START, domains: [] });
       harness.setDomains([{ name: "live", args: { shopId: "A" } }]);
       await tick();
 
       harness.setDomains([]);
+      expect(signal?.aborted).toBe(true);
+      // A domain that ignores the signal and returns anyway still ran short.
       release();
       await tick(); await tick();
+
+      const live = posted.filter((m) => m.domain === "live" && m.type !== "sync-start");
+      expect(live).toEqual([{ type: "sync-aborted", domain: "live", key: expect.any(String) }]);
+      harness.stop();
+    });
+
+    it("finishes the request already sent, then ends the pass at the next one without the domain's catch running", async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      let answer!: () => void;
+      fetchMock.mockImplementation(() => new Promise((resolve) => { answer = () => resolve({ ok: true, status: 200, json: async () => ({ rows: [{ id: 1 }] }) }); }));
+      const caught = vi.fn();
+      const pages: unknown[] = [];
+      registerSyncDomain(domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn(async (ctx) => {
+        try {
+          for (let page = 0; page < 20; page++) pages.push(await workerGet(ctx, "oms/orders", { pageIndex: page }));
+        } catch (error) {
+          caught(error);
+        }
+        return pages.length;
+      }) }));
+      const harness = createSyncHarness(stubDb);
+      await harness.start({ ...START, domains: [] });
+      harness.setDomains([{ name: "live" }]);
+      await tick();
+
+      harness.setDomains([]);
+      answer();
+      await tick(); await tick();
+
+      expect(pages).toHaveLength(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(caught).not.toHaveBeenCalled();
+      expect(posted.filter((m) => m.domain === "live" && m.type !== "sync-start")).toEqual([{ type: "sync-aborted", domain: "live", key: expect.any(String) }]);
+      harness.stop();
+      vi.unstubAllGlobals();
+    });
+
+    it("starts the domain's next pass only once the left pass's request in flight has come back", async () => {
+      let answer!: () => void;
+      const inFlight = new Promise<void>((resolve) => { answer = resolve; });
+      const live = domain({ name: "live", syncClass: "A", intervalMs: 60_000, sync: vi.fn(async (ctx) => { await inFlight; return untilStopped(ctx); }) });
+      registerSyncDomain(live);
+      const harness = createSyncHarness(stubDb);
+      await harness.start({ ...START, domains: [] });
+      harness.setDomains([{ name: "live", args: { facilityId: "A" } }]);
+      await tick();
+
+      harness.setDomains([{ name: "live", args: { facilityId: "B" } }]);
+      await tick(); await tick();
+      expect(live.sync).toHaveBeenCalledTimes(1);
+
+      answer();
+      await tick(); await tick();
+      expect(live.sync).toHaveBeenCalledTimes(2);
+      expect((live.sync as any).mock.calls[1][1]).toEqual({ facilityId: "B" });
+      harness.stop();
+    });
+
+    it("lets a domain that sets stopOnLeave false run its pass to the end after its screen leaves", async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      let seen: SyncContext | undefined;
+      const live = domain({ name: "live", syncClass: "A", intervalMs: 60_000, stopOnLeave: false, sync: vi.fn(async (ctx) => { seen = ctx; await gate; return 3; }) });
+      registerSyncDomain(live);
+      const harness = createSyncHarness(stubDb);
+      await harness.start({ ...START, domains: [] });
+      harness.setDomains([{ name: "live" }]);
+      await tick();
+
+      harness.setDomains([]);
+      // Coming straight back reuses the run still going, as before stopping existed.
+      harness.setDomains([{ name: "live" }]);
+      release();
+      await tick(); await tick();
+
+      expect(seen?.signal).toBeUndefined();
+      expect(live.sync).toHaveBeenCalledTimes(1);
+      expect(posted.some((m) => m.type === "sync-aborted")).toBe(false);
+      expect(posted.find((m) => m.type === "sync-end" && m.domain === "live")).toMatchObject({ written: 3 });
+      harness.stop();
+    });
+
+    it("marks a refresh of a domain no screen holds as not current", async () => {
+      registerSyncDomain(domain({ name: "live", syncClass: "A", intervalMs: 60_000 }));
+      const harness = createSyncHarness(stubDb);
+      await harness.start({ ...START, domains: [] });
+
+      await harness.syncDomainNow("live");
 
       expect(posted.find((m) => m.type === "sync-end" && m.domain === "live")).toMatchObject({ current: false });
       harness.stop();

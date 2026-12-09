@@ -53,6 +53,15 @@ export interface SyncContext {
   now: number;
   /** OMS instance being synced. Databases are per-OMS, and the worker cannot read it from cookies. */
   omsInstance: string;
+  /**
+   * Set by the sync harness on a pass: aborted when the screen that activated the pass leaves or
+   * re-scopes. `workerGet` / `workerPost` (and the paged walks built on them) then send nothing more:
+   * a request already sent finishes, the next one never settles, and the harness ends the pass as
+   * aborted, so the domain's own `catch` never sees it. A domain needs nothing else.
+   */
+  signal?: AbortSignal;
+  /** Harness-internal: `workerGet` / `workerPost` call it when they stop a request of an aborted pass. */
+  passStopped?: () => void;
   [key: string]: unknown;
 }
 
@@ -70,6 +79,13 @@ export interface SyncDomain {
   syncClass: "A" | "B" | "C";
   /** Poll cadence for class A. Omit for B and C. `ActiveDomain.intervalMs` overrides it. */
   intervalMs?: number;
+  /**
+   * Whether a pass stops when the screen that activated it leaves or re-scopes. Default `true`: the
+   * request already sent finishes, the pass ends at its next request, and nothing is recorded. Set
+   * `false` for a domain whose pass must run to its end after the screen leaves, such as one with a
+   * timer of its own that would otherwise fire on the stopped read and record a failure.
+   */
+  stopOnLeave?: boolean;
   sync: (ctx: SyncContext, args?: unknown, options?: { force?: boolean }) => Promise<number | void>;
   /**
    * Refetch one record after a mutation.
