@@ -1,5 +1,12 @@
 import fs from "fs";
 import path from "path";
+export { resultsUi } from "./scripts/lint/results-ui.js";
+import { resultsUi } from "./scripts/lint/results-ui.js";
+import { inputOutline } from "./scripts/lint/input-outline.js";
+import { menuNavigation } from "./scripts/lint/menu-navigation.js";
+export { inputOutline, menuNavigation };
+import { singleSelectList } from "./scripts/lint/single-select-list.js";
+import { modalLayout } from "./scripts/lint/modal-layout.js";
 import js from "@eslint/js";
 import pluginVue from "eslint-plugin-vue";
 import vueParser from "vue-eslint-parser";
@@ -9,6 +16,7 @@ import stylistic from "@stylistic/eslint-plugin";
 import typescriptEslint from "@typescript-eslint/eslint-plugin";
 import typescriptParser from "@typescript-eslint/parser";
 import globals from "globals";
+import ionicItems from "./scripts/lint/ionic-items.js";
 
 /**
  * Data access and layers. App code (outside `src/workers/**` and `src/db/**`) reads the app database
@@ -366,12 +374,28 @@ function dataAccessBlocks(folder = { vue: [], composables: [], store: [] }) {
   ];
 }
 
+const modalLayoutFeedback = {
+  files: ["**/src/**/*.vue", "common/components/**/*.vue"],
+  plugins: modalLayout.plugins,
+  rules: { "modal/layout": "warn" },
+};
+
 /**
  * The rules an app lints with and gates its build on (`eslint src && vite build`), with just the
  * parsers they need — `import { dbConfig } from "../../eslint.config.js"`: the local-database
  * (IndexedDB) rules, plus no API calls in .vue files. The full default export below includes them too.
  */
+// Framework-root lint covers the workspace. App builds opt in to a complete
+// source audit; the reusable app PR workflow always checks changed app files.
+const workspaceUi = [...resultsUi, inputOutline, menuNavigation].map(config => ({
+  ...config,
+  files: config.files.flatMap(pattern => [`apps/*/${pattern}`, `common/${pattern.replace("**/{src,common}/", "**/")}`]),
+}));
+
 export const dbConfig = [
+  modalLayoutFeedback,
+  singleSelectList,
+  ...workspaceUi,
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/dev-dist/**", "**/platforms/**", "**/build/**"]
   },
@@ -395,6 +419,7 @@ export const dbConfig = [
   // In .vue files the API ban is `no-restricted-imports` alone, so an app still moving its calls out of
   // a page can switch that rule off for the page without losing the data-access rules.
   ...dataAccessBlocks(),
+  ...ionicItems,
 ];
 
 const localesCache = new Map();
@@ -433,8 +458,12 @@ export default [
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/platforms/**", "**/build/**", ".git/"]
   },
+  ...ionicItems,
   js.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
+  modalLayoutFeedback,
+  singleSelectList,
+  ...workspaceUi,
   {
     plugins: {
       "@typescript-eslint": typescriptEslint,

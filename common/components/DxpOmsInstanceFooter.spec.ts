@@ -114,7 +114,9 @@ describe('DxpOmsInstanceFooter', () => {
   it('keeps the timezone and clock in the instance metadata line', () => {
     const wrapper = render({ instanceLabel: 'test-oms', timeZone: 'UTC', zoneTime: '12:03 AM' });
 
-    expect(wrapper.find('.overline').text()).toBe('test-oms · UTC · 12:03 AM');
+    expect(wrapper.find('.overline > span').text()).toBe('test-oms');
+    expect(wrapper.find('.overline [data-stub="ion-note"]').text()).toContain('UTC');
+    expect(wrapper.find('.overline time').text()).toBe('12:03 AM');
     expect(wrapper.find('.overline').find('[data-stub="ion-note"]').exists()).toBe(true);
     expect(note(wrapper).find('p').exists()).toBe(false);
   });

@@ -31,6 +31,7 @@ jobs:
       with:
         repository: hotwax/accxui
         path: .
+        fetch-depth: 0
 
     - name: Checkout ${{ matrix.app }} in apps/
       uses: actions/checkout@v4
@@ -53,9 +54,24 @@ jobs:
     - name: Install Dependencies
       run: pnpm install
 
+    - name: Test shared UI rules
+      if: matrix.app == 'order-manager'
+      run: node --test scripts/lint/*.test.mjs
+
+    - name: Check Ionic label buttons and find filter pickers
+      run: pnpm exec eslint --config scripts/lint/ionic-items.js "apps/${{ matrix.app }}/src/**/*.vue" "common/**/*.vue"
+
     - name: Generate .env file
       run: cp .env.example .env
       working-directory: apps/${{ matrix.app }}
+
+    - name: Check changed framework files
+      if: matrix.app == 'order-manager' && github.event_name == 'pull_request'
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        node scripts/lint/check-modal-changes.mjs . "$BASE_SHA" common
+        node scripts/lint/check-typography.mjs . "$BASE_SHA" common
 
     - name: Build
       run: pnpm --filter ${{ matrix.app }} build

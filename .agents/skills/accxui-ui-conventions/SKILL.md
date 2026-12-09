@@ -10,6 +10,8 @@ and the same page, modal and Settings structures. Match them; a screen that inve
 reads as a different product. Translation of every string is **accxui-common-helpers**; the
 data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-access**.
 
+Use `fill="outline"` for every Ionic input and textarea. Place the field in padded content so the outline and label remain visible. The shared `ionic-form/outlined-input` rule checks this on Vue templates.
+
 ## Rules
 
 1. **Ionic components and utilities first.** `ion-*` components, Ionic CSS utilities
@@ -27,6 +29,14 @@ data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-
    loaders the `emitter` (**accxui-common-helpers**).
 6. **Add a `data-testid`** to interactive elements and to loading / empty / error states in new
    markup (summarised under Test ids; **accxui-test-ids** has the full rules).
+
+### Typography
+
+Use Ionic labels, notes, titles and the component's semantic `color` prop. For a before-and-after balance, put two labeled values in an `ion-item`. The shared [native typography check](../../../docs/ESLINT_RULES.md#native-ionic-typography) rejects new or changed CSS font and text color overrides.
+
+### Single-select lists
+
+Use an `ion-list` with a single `ion-radio-group` and one `ion-item` containing an `ion-radio` per choice. Include “All” as a radio when it clears the filter. Put the label inside the radio. Keep any draft selection local until Apply. See the shared `ionic-list/single-select-radio` lint rule.
 
 ## A page
 
@@ -83,6 +93,10 @@ data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-
   (first and last child), children marked `.tablet` from 700 px, all from 991 px. Set `--columns-desktop`
   on the element when the row has a different number of columns.
 
+### Find results
+
+Use an `ion-list-header` with a result count in an `ion-label` and an app-owned sort radio popover. For bulk operations, place the labeled tri-state checkbox before the count and Select/Done last. Put actions in an Ionic footer toolbar. Keep selection state in the app. Present comparable quantities in labeled columns and secondary identifiers on separate lines. See the [shared ESLint checks](../../../docs/ESLINT_RULES.md).
+
 ## The app shell and menu
 
 ```vue
@@ -98,10 +112,12 @@ data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-
   <ion-content>
     <ion-list>
       <ion-menu-toggle :auto-hide="false">
-        <ion-item v-if="hasPermission(Actions.APP_AUDITS_VIEW)" button router-link="/audits" router-direction="root" :class="{ selected: selectedPage.startsWith('/audits') }">
-          <ion-icon slot="start" :icon="clipboardOutline" />
-          <ion-label>{{ translate("Audits") }}</ion-label>
-        </ion-item>
+        <RouterLink v-if="hasPermission(Actions.APP_AUDITS_VIEW)" v-slot="{ isExactActive }" to="/audits" custom>
+          <ion-item button :router-link="isExactActive ? undefined : '/audits'" :aria-current="isExactActive ? 'page' : undefined" :class="{ selected: selectedPage.startsWith('/audits') }">
+            <ion-icon slot="start" :icon="clipboardOutline" />
+            <ion-label>{{ translate("Audits") }}</ion-label>
+          </ion-item>
+        </RouterLink>
       </ion-menu-toggle>
       <ion-item-divider color="light"><ion-label>{{ translate("Setup") }}</ion-label></ion-item-divider>
       <!-- … -->
@@ -110,6 +126,8 @@ data behind a list (loading vs empty) is **accxui-page-sync** / **accxui-app-db-
   <DxpOmsInstanceFooter v-if="isAuthenticated" />
 </ion-menu>
 ```
+
+Use a native `ion-item` with the exact-active state from Vue Router. Reselecting the exact page preserves its filters and scroll position. A highlighted parent still links to its list from a detail page. Keep the surrounding Ionic menu toggle so tapping the current page closes the mobile drawer.
 
 BOPIS uses bottom tabs instead (`views/Tabs.vue`); follow the app you're in.
 

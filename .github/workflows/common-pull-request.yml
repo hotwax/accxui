@@ -33,6 +33,7 @@ jobs:
       with:
         repository: ${{ inputs.app }}
         path: apps/${{ inputs.appDir }}
+        fetch-depth: 0
 
     - name: Install pnpm
       uses: pnpm/action-setup@v4
@@ -49,9 +50,21 @@ jobs:
     - name: Install Dependencies
       run: pnpm install
 
+    - name: Check Ionic label buttons and find filter pickers
+      run: pnpm exec eslint --config scripts/lint/ionic-items.js "apps/${{ inputs.appDir }}/src/**/*.vue"
+
     - name: Generate .env file
       run: cp .env.example .env
       working-directory: apps/${{ inputs.appDir }}
+
+    - name: Check UI conventions in changed app files
+      if: github.event_name == 'pull_request'
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        APP_DIR: ${{ inputs.appDir }}
+      run: |
+        node scripts/lint/check-modal-changes.mjs "apps/$APP_DIR" "$BASE_SHA" src
+        node scripts/lint/check-typography.mjs "apps/$APP_DIR" "$BASE_SHA"
 
     - name: Build
       run: pnpm --filter ${{ inputs.appDir }} build
