@@ -101,7 +101,7 @@ kept.
 ```ts
 const rows = await pageAll({
   ctx,
-  url: "admin/organizations",
+  url: "oms/organizations",
   collectionKey: null,
   strictCollection: true,
   requireComplete: true,
