@@ -76,19 +76,21 @@
               </ion-chip>
             </div>
 
-            <ion-item lines="full">
-              <ion-input :label="translate('Username')" label-placement="fixed" name="username" v-model="username" id="username"  type="text" required />
-            </ion-item>
-            <ion-item lines="none">
-              <ion-input :label="translate('Password')" label-placement="fixed" name="password" v-model="password" id="password" type="password" required />
-            </ion-item>
+            <div class="ion-margin-top">
+              <ion-item lines="full">
+                <ion-input :label="translate('Username')" label-placement="fixed" name="username" v-model="username" id="username"  type="text" required />
+              </ion-item>
+              <ion-item lines="none">
+                <ion-input :label="translate('Password')" label-placement="fixed" name="password" v-model="password" id="password" type="password" required />
+              </ion-item>
 
-            <div class="ion-padding">
-              <ion-button color="primary" expand="block" @click="isLoggingIn ? '' : login()">
-                {{ translate("Login") }}
-                <ion-spinner v-if="isLoggingIn" slot="end" name="crescent" />
-                <ion-icon v-else slot="end" :icon="arrowForwardOutline" />
-              </ion-button>
+              <div class="ion-padding">
+                <ion-button color="primary" expand="block" @click="isLoggingIn ? '' : login()">
+                  {{ translate("Login") }}
+                  <ion-spinner v-if="isLoggingIn" slot="end" name="crescent" />
+                  <ion-icon v-else slot="end" :icon="arrowForwardOutline" />
+                </ion-button>
+              </div>
             </div>
 
             <ion-list v-if="canDevAutoLoginForCurrentOms">
@@ -140,6 +142,7 @@ import {
   IonNote,
   IonPage,
   IonSpinner,
+  alertController,
   loadingController,
   modalController,
   onIonViewWillEnter
@@ -180,6 +183,8 @@ const localApiServers = ref<LocalApiServer[]>([]);
 const hasDiscoveredLocalApiServers = ref(false);
 const hasAttemptedDevAutoLogin = ref(typeof window !== "undefined" && window.sessionStorage?.getItem("skipDevAutoLogin") === "true");
 let router: any = ref();
+
+const loginAuthFlows = ref([] as Array<any>);
 
 const goToLogin = () => {
   router.value.go(0);
@@ -345,6 +350,8 @@ const setOms = async () => {
     return false;
   }
 
+  loginAuthFlows.value = []
+
   const instanceURL = instanceUrl.value.trim().toLowerCase();
   // An instance name or URL never contains whitespace, so reject it before it reaches a cookie.
   if (/\s/.test(instanceURL)) {
@@ -371,15 +378,49 @@ const setOms = async () => {
   // as toggleOmsInput is called twice without this check, from fetchLoginOptions and
   // through setOms (here) again
   if (Object.keys(loginOption.value).length && loginOption.value.loginAuthType !== "BASIC") {
-    const loginAuthUrl = new URL(loginOption.value.loginAuthUrl as string);
-    loginAuthUrl.searchParams.append("relaystate", `${window.location.origin}/login`);
-    window.location.href = loginAuthUrl.toString();
-  } else {
-    toggleOmsInput();
+    loginAuthFlows.value = loginOption.value.loginAuthFlows || []
   }
   isCheckingOms.value = false;
+
+  if (loginAuthFlows.value.length) {
+    // Let the user pick an SSO flow or fall back to credentials. When the alert is dismissed
+    // without a choice the user stays on the OMS step.
+    await presentLoginOptionsAlert();
+    return true;
+  }
+
+  toggleOmsInput();
   return true;
 };
+
+const presentLoginOptionsAlert = async () => {
+  const buttons = loginAuthFlows.value.map((authFlow: any) => ({
+    text: authFlow.description || authFlow.authFlowId,
+    handler: () => {
+      redirectToSSO(authFlow);
+    }
+  }));
+  buttons.push({
+    text: translate("Login with credentials"),
+    handler: () => {
+      toggleOmsInput();
+    },
+    cssClass: ["ion-text-center", "ion-margin"]
+  });
+
+  const alert = await alertController.create({
+    header: translate("Login"),
+    message: translate("Choose how you want to log in."),
+    buttons
+  });
+  await alert.present();
+};
+
+const redirectToSSO = (authFlow: any) => {
+  const url = new URL(authFlow.loginUrl);
+  url.searchParams.append("relaystate", `${window.location.origin}/login`); // passing launchpad/login URL
+  window.location.href = String(url);
+}
 
 export interface DevServer {
   label: string;
