@@ -1,12 +1,7 @@
 <template>
-  <!--
-    Fast Travel command palette using native Ionic components (<ion-searchbar>, <ion-list>, <ion-item>).
-    Mounted once near the app root; opens on Cmd/Ctrl+K.
-  -->
   <Teleport to="body">
     <div v-if="state.isOpen" class="ft-overlay" @click.self="close()">
       <div class="ft-panel" role="dialog" aria-modal="true" aria-label="Fast Travel">
-        <!-- Native Ionic Searchbar -->
         <ion-searchbar
           ref="searchbarEl"
           :value="state.query"
@@ -16,8 +11,6 @@
           @ionInput="setQuery($event.detail.value || '')"
           class="ion-no-padding"
         />
-
-        <!-- Native Ionic List and Items -->
         <ion-list ref="listEl" class="ft-list">
           <ion-item
             v-for="(app, i) in filteredApps"
@@ -30,21 +23,16 @@
             @mousemove="onRowMousemove($event, i)"
             @click="onRowClick(i)"
           >
-            <!-- Native Ionic Icon slot -->
             <ion-icon
               slot="start"
               :icon="app.icon"
               :color="app.color"
               aria-hidden="true"
             />
-            
-            <!-- Native Ionic Label/Text hierarchy -->
             <ion-label>
               {{ translate(app.name) }}
               <p>{{ translate(app.description) }}</p>
             </ion-label>
-
-            <!-- Native Ionic Notes/Tags slot -->
             <ion-note slot="end" v-if="app.id === state.currentAppId">
               {{ translate("Current") }}
             </ion-note>
