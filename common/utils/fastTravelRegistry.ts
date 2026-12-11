@@ -31,41 +31,20 @@ export interface FastTravelApp {
   baseUrl: string;       // "" when unconfigured for this deployment
 }
 
-function cleanUrl(value: any): string {
-  return value ? String(value).trim().replace(/\/+$/, "") : "";
-}
-
-function configuredUrl(value: any, fallback: string): string {
-  return cleanUrl(value) || fallback;
-}
-
-// Static env reads (Vite inlines import.meta.env.VITE_* only for literal keys, never dynamic).
-const URLS = {
-  launchpad: configuredUrl(import.meta.env.VITE_LAUNCHPAD_URL, "https://launchpad.hotwax.io"),
-  orderManager: configuredUrl(import.meta.env.VITE_ORDER_MANAGER_URL, "https://order-manager.hotwax.io"),
-  orderRouting: configuredUrl(import.meta.env.VITE_ORDER_ROUTING_URL, "https://order-routing.hotwax.io"),
-  jobManager: configuredUrl(import.meta.env.VITE_JOB_MANAGER_URL, "https://job-manager.hotwax.io"),
-  company: configuredUrl(import.meta.env.VITE_COMPANY_URL, "https://company.hotwax.io"),
-  products: configuredUrl(import.meta.env.VITE_PRODUCTS_URL, "https://products.hotwax.io"),
-  preorder: configuredUrl(import.meta.env.VITE_PREORDER_URL, "https://preorder.hotwax.io"),
-  transfers: configuredUrl(import.meta.env.VITE_TRANSFERS_URL, "https://transfers.hotwax.io"),
-  cycleCount: configuredUrl(import.meta.env.VITE_CYCLE_COUNT_URL, "https://inventorycount.hotwax.io")
-};
-
 // Palette order: the admin apps that mount Fast Travel first, then deep-link-only targets.
 // preorder / transfers / cycle-count stay registered because order-routing's inventory-history
 // deep links call buildAppUrl() with those ids; no app in
 // this suite mounts the palette for them.
 const APPS: FastTravelApp[] = [
-  { id: "launchpad",    name: "Launchpad",     description: "All apps & switch instance", icon: appsOutline,           color: "dark",      baseUrl: URLS.launchpad },
-  { id: "order-manager", name: "Order Manager", description: "Orders, returns & fulfillment", icon: bagCheckOutline,      color: "primary",   baseUrl: URLS.orderManager },
-  { id: "order-routing", name: "Order Routing", description: "Brokering & sourcing rules",  icon: shuffleOutline,        color: "warning",   baseUrl: URLS.orderRouting },
-  { id: "job-manager",  name: "Job Manager",   description: "Schedule & monitor jobs",    icon: timerOutline,          color: "danger",    baseUrl: URLS.jobManager },
-  { id: "company",      name: "Company",       description: "Product stores, facilities & setup", icon: businessOutline, color: "medium",   baseUrl: URLS.company },
-  { id: "products",     name: "Products",      description: "Catalog & product data",     icon: pricetagsOutline,      color: "tertiary",  baseUrl: URLS.products },
-  { id: "preorder",     name: "PreOrder",      description: "Purchase orders & inbound",  icon: fileTrayFullOutline,   color: "secondary", baseUrl: URLS.preorder },
-  { id: "transfers",    name: "Transfers",     description: "Transfer orders between facilities", icon: swapHorizontalOutline, color: "tertiary", baseUrl: URLS.transfers },
-  { id: "cycle-count",  name: "Cycle Count",   description: "Counts & inventory variance", icon: clipboardOutline,      color: "success",   baseUrl: URLS.cycleCount }
+  { id: "launchpad", name: "Launchpad", description: "All apps & switch instance", icon: appsOutline, color: "dark", baseUrl: "https://launchpad.hotwax.io" },
+  { id: "order-manager", name: "Order Manager", description: "Orders, returns & fulfillment", icon: bagCheckOutline, color: "primary", baseUrl: "https://order-manager.hotwax.io" },
+  { id: "order-routing", name: "Order Routing", description: "Brokering & sourcing rules", icon: shuffleOutline, color: "warning", baseUrl: "https://order-routing.hotwax.io" },
+  { id: "job-manager", name: "Job Manager", description: "Schedule & monitor jobs", icon: timerOutline, color: "danger", baseUrl: "https://job-manager.hotwax.io" },
+  { id: "company", name: "Company", description: "Product stores, facilities & setup", icon: businessOutline, color: "medium", baseUrl: "https://company.hotwax.io" },
+  { id: "products", name: "Products", description: "Catalog & product data", icon: pricetagsOutline, color: "tertiary", baseUrl: "https://products.hotwax.io" },
+  { id: "preorder", name: "PreOrder", description: "Purchase orders & inbound", icon: fileTrayFullOutline, color: "secondary", baseUrl: "https://preorder.hotwax.io" },
+  { id: "transfers", name: "Transfers", description: "Transfer orders between facilities", icon: swapHorizontalOutline, color: "tertiary", baseUrl: "https://transfers.hotwax.io" },
+  { id: "cycle-count", name: "Cycle Count", description: "Counts & inventory variance", icon: clipboardOutline, color: "success", baseUrl: "https://inventorycount.hotwax.io" }
 ];
 
 export function getFastTravelApps(): FastTravelApp[] {
